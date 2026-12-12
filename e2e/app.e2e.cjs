@@ -310,10 +310,47 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await page.waitForSelector('.settings');
   check('Ajustes accesibles', (await page.locator('text=Borrar mis datos').count()) === 1);
 
+  // Copia de seguridad: descargar, borrar todo e importar
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('button:has-text("Descargar copia")').click()]);
+  const backupPath = path.join(OUT, 'copia.json');
+  await dl.saveAs(backupPath);
+  const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
+  check('Descargar copia con me gusta y playlists', backup.app === 'musica' && backup.library.likedTracks.length === 1 && backup.library.playlists.length === 2, dl.suggestedFilename());
+  await page.locator('button:has-text("Borrar mis datos")').click();
+  await page.locator('button:has-text("Sí, borrarlo todo")').click();
+  await page.locator('input[type=file]').setInputFiles(backupPath);
+  await page.waitForSelector('.toast:has-text("Copia importada")');
+  await page.goto(BASE + '#/library');
+  await page.waitForSelector('.my-pl');
+  check('Importar copia recupera la biblioteca', (await page.locator('.my-pl:not(.my-pl--new)').count()) === 2 && /1 canción/.test(await page.locator('.liked-tile').textContent()));
+
+  // Historial de búsqueda
+  await page.goto(BASE + '#/search');
+  await page.waitForSelector('.searchbox');
+  await page.locator('.searchbox input').fill('bad bunny');
+  await page.locator('.searchbox input').press('Enter');
+  await page.waitForSelector('section:has-text("Canciones") .track-row');
+  await page.goto(BASE + '#/search');
+  await page.waitForSelector('.recent-search');
+  const recentQ = await page.locator('.recent-search__go').allTextContents();
+  check('Búsquedas recientes (la última primero)', recentQ[0] === 'bad bunny', recentQ.join(' / '));
+  const sBefore = calls.search;
+  await page.locator('.recent-search__go').first().click();
+  await page.waitForSelector('section:has-text("Canciones") .track-row');
+  check('Repetir una búsqueda reciente no gasta cupo', calls.search === sBefore);
+
   // Restaurar tras recargar
   await page.reload();
   await page.waitForSelector('.mini');
   check('La cola se restaura tras recargar (en pausa)', (await page.locator('.mini__play[aria-label="Reproducir"]').count()) === 1);
+
+  // Versión nueva: aviso para recargar (sin cortar la música)
+  const hasSw = await page.evaluate(() => !!navigator.serviceWorker?.controller);
+  if (hasSw) {
+    await page.evaluate(() => navigator.serviceWorker.dispatchEvent(new Event('controllerchange')));
+    await page.waitForSelector('.update-banner');
+  }
+  check('Aviso de versión nueva', !hasSw || (await page.locator('.update-banner button:has-text("Actualizar")').count()) === 1, hasSw ? '' : 'sin service worker en esta prueba');
 
   // Escritorio
   const desk = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'es-ES' });
@@ -325,6 +362,36 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   const dbox = await box(desk, '.yt-stage');
   check('Escritorio: vídeo flotante ≥200×200', dbox.width >= 200 && dbox.height >= 200, `${Math.round(dbox.width)}×${Math.round(dbox.height)}`);
   await desk.screenshot({ path: `${OUT}/07-desktop.png` });
+
+  // Atajos de teclado
+  await desk.locator('body').click({ position: { x: 640, y: 10 } }).catch(() => {});
+  await desk.evaluate(() => document.activeElement && document.activeElement.blur());
+  await desk.keyboard.press('Space');
+  await desk.waitForTimeout(200);
+  const pausedByKey = (await desk.locator('.mini__play[aria-label="Reproducir"]').count()) === 1;
+  await desk.keyboard.press('Space');
+  await desk.waitForTimeout(400);
+  check('Atajo: espacio pausa y reanuda', pausedByKey && (await desk.locator('.mini__play[aria-label="Pausar"]').count()) === 1);
+  await desk.keyboard.press('l');
+  check('Atajo: L da me gusta', /Tus me gusta/.test(await desk.locator('.toast').last().textContent()));
+  await desk.keyboard.press('f');
+  await desk.waitForSelector('.fullplayer');
+  check('Atajo: F abre «Sonando»', true);
+
+  // Temporizador
+  await desk.locator('.sleep-btn').click();
+  await desk.locator('.sheet__item:has-text("En 15 minutos")').click();
+  const sleepText = await desk.locator('.sleep-btn').textContent();
+  check('Temporizador de apagado', /15 min/.test(sleepText), sleepText);
+  await desk.screenshot({ path: `${OUT}/12-sleep.png` });
+  await desk.locator('.sleep-btn').click();
+  await desk.locator('.sheet__item:has-text("Desactivar")').click();
+  check('Quitar el temporizador', !(await desk.locator('.sleep-btn').getAttribute('class')).includes('is-active'));
+  await desk.keyboard.press('Escape');
+  await desk.keyboard.press('/');
+  await desk.waitForURL(/#\/search/);
+  await desk.waitForTimeout(150);
+  check('Atajo: / abre la búsqueda con el cursor puesto', await desk.evaluate(() => document.activeElement?.closest('.searchbox') !== null));
 
   check('Sin errores de JavaScript', errors.filter((e) => !/Failed to load resource/.test(e)).length === 0, errors.slice(0, 4).join(' | '));
   console.log(`llamadas: búsquedas=${calls.search} (consultas: ${calls.queries.join(' / ')}), otras=${calls.other}`);

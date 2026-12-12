@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { REGIONS } from '../api/youtube';
 import { library } from '../library/store';
+import { searches } from '../library/searches';
+import { SHORTCUTS } from '../components/shortcuts';
 import { player } from '../player/usePlayer';
 import { setRegion, useRegion } from '../settings';
 import { BackButton } from './PageHeader';
@@ -9,9 +11,34 @@ import { BackButton } from './PageHeader';
 export function SettingsScreen() {
   const region = useRegion();
   const [confirm, setConfirm] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const exportBackup = () => {
+    const blob = new Blob([JSON.stringify(library.exportData(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `musica-copia-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    player.notify('Copia descargada');
+  };
+
+  const importBackup = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const added = library.importData(JSON.parse(await file.text()));
+      player.notify(added ? `Copia importada: ${added} cosas nuevas` : 'Copia importada: ya tenías todo');
+    } catch (e) {
+      player.notify(e instanceof SyntaxError ? 'Este archivo no es una copia de musica.' : (e as Error).message);
+    }
+    if (fileRef.current) fileRef.current.value = '';
+  };
 
   const clearAll = () => {
     library.clearAll();
+    searches.clear();
     try {
       for (const k of Object.keys(localStorage)) if (k.startsWith('musica.')) localStorage.removeItem(k);
     } catch {
@@ -40,7 +67,16 @@ export function SettingsScreen() {
 
       <section className="settings__group">
         <h2 className="section__title">Tus datos</h2>
-        <p className="hint">Tus me gusta, playlists e historial se guardan solo en este dispositivo.</p>
+        <p className="hint">Tus me gusta, playlists e historial se guardan solo en este dispositivo. Descarga una copia para pasarlos a otro móvil u ordenador.</p>
+        <div className="settings__row">
+          <button className="btn" onClick={exportBackup}>
+            Descargar copia
+          </button>
+          <button className="btn" onClick={() => fileRef.current?.click()}>
+            Importar copia
+          </button>
+          <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => void importBackup(e.target.files?.[0])} aria-label="Archivo de copia" />
+        </div>
         {confirm ? (
           <div className="settings__row">
             <button className="btn btn--danger" onClick={clearAll}>
@@ -55,6 +91,21 @@ export function SettingsScreen() {
             Borrar mis datos
           </button>
         )}
+      </section>
+
+      <section className="settings__group settings__keys">
+        <h2 className="section__title">Atajos de teclado</h2>
+        <p className="hint">En el ordenador.</p>
+        <dl className="keys">
+          {SHORTCUTS.map(([k, what]) => (
+            <div key={k} className="keys__row">
+              <dt>
+                <kbd>{k}</kbd>
+              </dt>
+              <dd>{what}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="settings__group">

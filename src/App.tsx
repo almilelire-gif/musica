@@ -22,6 +22,8 @@ import { EmptyState } from './components/States';
 import { PrivacyScreen } from './screens/Privacy';
 import { SettingsScreen } from './screens/Settings';
 import { refreshLibraryIfDue } from './library/refresh';
+import { useShortcuts } from './components/shortcuts';
+import { UpdateBanner } from './components/UpdateBanner';
 
 const NAV = [
   { to: '/', label: 'Inicio', Icon: IconHome, end: true },
@@ -54,6 +56,7 @@ function ScrollReset({ target }: { target: React.RefObject<HTMLElement | null> }
 
 function Shell() {
   const mainRef = useRef<HTMLElement>(null);
+  useShortcuts();
   useEffect(() => {
     // Refresca los datos de YouTube guardados (como mucho una vez cada 7 días).
     const id = window.setTimeout(() => void refreshLibraryIfDue(), 4000);
@@ -61,6 +64,9 @@ function Shell() {
   }, []);
   return (
     <div className="shell">
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); mainRef.current?.focus(); }}>
+        Saltar al contenido
+      </a>
       <aside className="sidebar">
         <div className="brand">
           <span className="wordmark">
@@ -69,7 +75,7 @@ function Shell() {
         </div>
         <Nav className="sidebar__nav" />
       </aside>
-      <main className="main" ref={mainRef}>
+      <main className="main" id="main" tabIndex={-1} ref={mainRef}>
         <ScrollReset target={mainRef} />
         <Routes>
           <Route path="/" element={hasApiKey ? <Home /> : <Setup />} />
@@ -97,6 +103,7 @@ function Shell() {
       <TrackMenu />
       <PlaylistPicker />
       <Toast />
+      <UpdateBanner />
     </div>
   );
 }

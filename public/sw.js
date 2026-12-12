@@ -2,7 +2,7 @@
 // No intercepta peticiones a otros dominios (API y reproductor de YouTube, miniaturas):
 // en iOS, pasar el audio por un service worker rompe las peticiones por rangos y la reproducción.
 
-const CACHE = 'musica-shell-v2';
+const CACHE = 'musica-shell-v3';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

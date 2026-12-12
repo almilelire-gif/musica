@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from '../api/types';
 import { PlayerEngine, type BackendEvents, type MediaBackend } from './engine';
 
@@ -86,6 +86,40 @@ describe('PlayerEngine', () => {
     expect(currentId()).toBe('2');
     expect(be.last?.id).toBe('2');
     expect(engine.getState().status).toBe('playing');
+  });
+
+  it('temporizador: pausa pasados los minutos elegidos', () => {
+    vi.useFakeTimers();
+    try {
+      engine.playQueue(tracks, 0);
+      engine.setSleep(15);
+      expect(engine.getState().sleep).toHaveProperty('until');
+      vi.advanceTimersByTime(14 * 60_000);
+      expect(engine.getState().status).toBe('playing');
+      vi.advanceTimersByTime(60_000);
+      expect(engine.getState().status).toBe('paused');
+      expect(engine.getState().sleep).toBeUndefined();
+      expect(engine.getState().notice?.text).toMatch(/Temporizador/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('temporizador «al acabar la canción» no pasa a la siguiente', () => {
+    engine.playQueue(tracks, 0);
+    engine.setSleep('track');
+    be.ev.ended();
+    expect(currentId()).toBe('1');
+    expect(be.loaded).toHaveLength(1);
+    expect(engine.getState().status).toBe('paused');
+    expect(engine.getState().sleep).toBeUndefined();
+  });
+
+  it('quitar el temporizador', () => {
+    engine.playQueue(tracks, 0);
+    engine.setSleep(30);
+    engine.setSleep(null);
+    expect(engine.getState().sleep).toBeUndefined();
   });
 
   it('se detiene al final de la cola sin repetición', () => {

@@ -6,6 +6,7 @@ import { likeLabel, toggleLike } from '../library/like';
 import { Artwork } from './Artwork';
 import { IconChevronDown, IconClose, IconHeart, IconMore, IconNext, IconPause, IconPlay, IconPrev, IconQueue, IconRepeat, IconShuffle } from './Icons';
 import { SeekBar } from './SeekBar';
+import { SleepTimer } from './SleepTimer';
 import { formatTime } from './format';
 import { Equalizer } from './TrackRow';
 import { ui, useUi } from './ui';
@@ -108,6 +109,7 @@ function NowPlaying({ onArtist }: { onArtist: () => void }) {
         <button className="icon-btn" onClick={() => ui.setPlayerTab('queue')} aria-label="Ver cola">
           <IconQueue size={22} />
         </button>
+        <SleepTimer />
         {track.permalink && (
           <a className="attribution" href={track.permalink} target="_blank" rel="noreferrer">
             Ver en YouTube

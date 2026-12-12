@@ -30,19 +30,41 @@ export interface LibraryData {
 
 const empty: LibraryData = { likedTracks: [], playlists: [], savedPlaylists: [], followedArtists: [], recents: [] };
 
+const isTrack = (t: Track) => !!t && typeof t.id === 'string' && typeof t.title === 'string' && !!t.artist && typeof t.artist.name === 'string';
+const isItem = (x: { id?: unknown }) => !!x && typeof x.id === 'string';
+const arr = <T,>(v: unknown, ok: (x: T) => boolean): T[] => (Array.isArray(v) ? (v as T[]).filter(ok) : []);
+
+/** Valida datos guardados o importados; descarta lo que no tenga la forma esperada. */
+export function parseLibrary(d: unknown): LibraryData {
+  if (!d || typeof d !== 'object') return empty;
+  const o = d as Record<string, unknown>;
+  return {
+    likedTracks: arr<Track>(o.likedTracks, isTrack),
+    playlists: arr<UserPlaylist>(o.playlists, (p) => isItem(p) && typeof p.name === 'string' && Array.isArray(p.tracks)).map((p) => ({ ...p, tracks: p.tracks.filter(isTrack) })),
+    savedPlaylists: arr<Playlist>(o.savedPlaylists, isItem),
+    followedArtists: arr<Artist>(o.followedArtists, isItem),
+    recents: arr<Track>(o.recents, isTrack),
+    refreshedAt: typeof o.refreshedAt === 'number' ? o.refreshedAt : Date.now(),
+  };
+}
+
+/** Une una copia importada con lo que ya hay, sin duplicar (lo actual va primero). */
+export function mergeLibrary(cur: LibraryData, inc: LibraryData): LibraryData {
+  const union = <T extends { id: string }>(a: T[], b: T[]) => [...a, ...b.filter((x) => !a.some((y) => y.id === x.id))];
+  return {
+    likedTracks: union(cur.likedTracks, inc.likedTracks),
+    playlists: union(cur.playlists, inc.playlists),
+    savedPlaylists: union(cur.savedPlaylists, inc.savedPlaylists),
+    followedArtists: union(cur.followedArtists, inc.followedArtists),
+    recents: union(cur.recents, inc.recents).slice(0, 100),
+    refreshedAt: Math.min(cur.refreshedAt ?? Date.now(), inc.refreshedAt ?? Date.now()),
+  };
+}
+
 function load(): LibraryData {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return empty;
-    const d = JSON.parse(raw);
-    return {
-      likedTracks: Array.isArray(d.likedTracks) ? d.likedTracks : [],
-      playlists: Array.isArray(d.playlists) ? d.playlists.filter((p: UserPlaylist) => p && p.id && Array.isArray(p.tracks)) : [],
-      savedPlaylists: Array.isArray(d.savedPlaylists) ? d.savedPlaylists : [],
-      followedArtists: Array.isArray(d.followedArtists) ? d.followedArtists : [],
-      recents: Array.isArray(d.recents) ? d.recents : [],
-      refreshedAt: typeof d.refreshedAt === 'number' ? d.refreshedAt : Date.now(),
-    };
+    return raw ? parseLibrary(JSON.parse(raw)) : empty;
   } catch {
     return empty;
   }
@@ -126,6 +148,17 @@ export const library = {
   patch: (next: Partial<LibraryData>) => set({ ...data, ...next }),
   /** Borra toda la biblioteca de este dispositivo. */
   clearAll: () => set({ ...empty, refreshedAt: Date.now() }),
+  /** Copia de seguridad: todo lo de la biblioteca en un objeto serializable. */
+  exportData: () => ({ app: 'musica', version: 1, exportedAt: new Date().toISOString(), library: data }),
+  /** Importa una copia; devuelve cuántas cosas nuevas se añadieron. */
+  importData: (json: unknown): number => {
+    const o = json as { app?: string; library?: unknown };
+    if (!o || o.app !== 'musica' || !o.library) throw new Error('Este archivo no es una copia de musica.');
+    const inc = parseLibrary(o.library);
+    const before = data.likedTracks.length + data.playlists.length + data.savedPlaylists.length + data.followedArtists.length;
+    set(mergeLibrary(data, inc));
+    return data.likedTracks.length + data.playlists.length + data.savedPlaylists.length + data.followedArtists.length - before;
+  },
 };
 
 export function useLibrary(): LibraryData {

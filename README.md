@@ -17,15 +17,18 @@ No descarga, guarda ni aloja ningún archivo. Por eso se aplican las reglas de Y
 
 ## Funciones
 
-- Inicio: lo más escuchado en tu país (España, México, Colombia, Argentina, Puerto Rico, Chile, Perú, EE. UU.), géneros y escuchado recientemente.
+- Inicio: el número 1 de tu país en grande y del 2 al 6 debajo (España, México, Colombia, Argentina, Puerto Rico, Chile, Perú, EE. UU.), lo que estabas escuchando, géneros y éxitos de otros países.
 - 16 géneros: reguetón, urbano, emergentes, bachata, salsa, cumbia, corridos, pop latino, rap en español, flamenco, dembow, pop, rock, electrónica, hip hop y R&B.
-- Buscar canciones, artistas y playlists (al pulsar «Buscar», para ahorrar cupo).
+- Sin repetidos: cada canción sale una vez (se prefiere el canal oficial), sin versiones «letra», «8D» o «slowed» salvo que las busques, y cada artista una sola vez (canal, VEVO y «Topic» se juntan).
+- Buscar canciones, artistas y playlists (al pulsar «Buscar», para ahorrar cupo), con búsquedas recientes.
 - Pantallas de playlist y de artista (lo último que ha subido y sus playlists).
-- Reproductor: vídeo en la parte de abajo o a pantalla completa, aleatorio, repetir (todo / una), barra de progreso y cola editable.
-- Biblioteca en el dispositivo: favoritos, playlists guardadas, artistas seguidos e historial.
+- Reproductor: portada grande con el vídeo de YouTube (200×200) en su esquina, aleatorio, repetir (todo / una), cola editable y temporizador de apagado.
+- Me gusta en cualquier canción.
+- Playlists propias: crear, añadir desde el menú ··· de cualquier canción, guardar la cola, renombrar, ordenar, borrar, compartir con un enlace y copiar o importar playlists de YouTube.
+- Biblioteca en el dispositivo, con copia de seguridad para pasarla a otro móvil u ordenador (Ajustes).
 - Al volver a abrir la app se recupera la cola y la posición.
-- Teclas multimedia y controles del sistema (Media Session) en ordenador.
-- PWA: se puede instalar en la pantalla de inicio.
+- Atajos de teclado en ordenador (lista en Ajustes), teclas multimedia y controles del sistema (Media Session).
+- PWA: se puede instalar en la pantalla de inicio; avisa cuando hay una versión nueva.
 
 ## Limitaciones
 

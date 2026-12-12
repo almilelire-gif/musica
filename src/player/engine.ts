@@ -14,7 +14,11 @@ export interface PlayerState {
   repeat: RepeatMode;
   /** Mensaje breve para el usuario (errores, avisos). */
   notice?: { id: number; text: string };
+  /** Temporizador de apagado: a una hora (ms) o al terminar la canción. */
+  sleep?: Sleep;
 }
+
+export type Sleep = { until: number } | { endOfTrack: true };
 
 export interface Progress {
   position: number;
@@ -65,6 +69,8 @@ export class PlayerEngine {
   private shuffle = false;
   private repeat: RepeatMode = 'off';
   private notice?: { id: number; text: string };
+  private sleep?: Sleep;
+  private sleepTimer?: ReturnType<typeof setTimeout>;
 
   private loadedId: string | null = null;
   private wantPlay = false;
@@ -291,6 +297,29 @@ export class PlayerEngine {
     this.commit();
   }
 
+  /** Temporizador de apagado: minutos, 'track' (al acabar la canción) o null para quitarlo. */
+  setSleep(when: number | 'track' | null) {
+    clearTimeout(this.sleepTimer);
+    this.sleepTimer = undefined;
+    if (when === null) {
+      this.sleep = undefined;
+    } else if (when === 'track') {
+      this.sleep = { endOfTrack: true };
+    } else {
+      const ms = when * 60_000;
+      this.sleep = { until: Date.now() + ms };
+      this.sleepTimer = setTimeout(() => this.sleepNow(), ms);
+    }
+    this.commit(false);
+  }
+
+  private sleepNow() {
+    this.sleep = undefined;
+    this.sleepTimer = undefined;
+    if (this.status === 'playing' || this.status === 'loading') this.pause();
+    this.notify('Temporizador: música en pausa. Buenas noches');
+  }
+
   clearNotice(id: number) {
     if (this.notice?.id === id) {
       this.notice = undefined;
@@ -342,6 +371,12 @@ export class PlayerEngine {
   }
 
   private onEnded() {
+    if (this.sleep && 'endOfTrack' in this.sleep) {
+      this.wantPlay = false;
+      this.setStatus('paused', false);
+      this.sleepNow();
+      return;
+    }
     // Síncrono: la siguiente se pide en el mismo evento.
     if (this.repeat === 'one') {
       this.backend.seek(0);
@@ -448,7 +483,7 @@ export class PlayerEngine {
   }
 
   private buildSnapshot(): PlayerState {
-    return { queue: this.queue.slice(), index: this.index, status: this.status, shuffle: this.shuffle, repeat: this.repeat, notice: this.notice };
+    return { queue: this.queue.slice(), index: this.index, status: this.status, shuffle: this.shuffle, repeat: this.repeat, notice: this.notice, sleep: this.sleep };
   }
 
   private commit(persist = true) {

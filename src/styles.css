@@ -1622,7 +1622,9 @@ body.has-dock-video .toast-region {
 }
 .settings__row {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+  margin-bottom: 10px;
 }
 .settings__link {
   color: var(--text);
@@ -2299,4 +2301,157 @@ body {
 
 .state--empty .btn {
   margin-top: 12px;
+}
+
+/* ---------- Temporizador ---------- */
+
+.sleep-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sleep-btn.is-active {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.sheet__item--danger {
+  color: var(--like);
+}
+
+/* ---------- Accesibilidad y avisos ---------- */
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.main:focus {
+  outline: none;
+}
+
+.btn--sm {
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+
+.update-banner {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 16px;
+  border-radius: 16px;
+  background: var(--surface-3);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.recent-searches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recent-search {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--surface-3);
+}
+
+.recent-search__go {
+  min-height: 38px;
+  padding: 0 4px 0 14px;
+  font-weight: 650;
+  max-width: 60vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recent-search__x {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 38px;
+  color: var(--text-3);
+}
+
+.keys {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.keys__row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.keys dt {
+  flex: none;
+  width: 92px;
+}
+
+.keys dd {
+  margin: 0;
+  color: var(--text-2);
+}
+
+kbd {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--surface-3);
+  border-bottom-width: 3px;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .settings__keys {
+    display: none;
+  }
+}
+
+/* Con «Sonando» abierto, los avisos van arriba para no tapar los controles. */
+body.no-scroll .toast-region {
+  bottom: auto;
+  top: calc(env(safe-area-inset-top, 0px) + 64px);
 }

@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { GENRES, youtube } from '../api/youtube';
 import { DAY, useQuery } from '../api/useQuery';
+import { searches, useSearches } from '../library/searches';
 import { ArtistCard, PlaylistCard, Section, Shelf } from '../components/Cards';
 import { IconClose, IconSearch } from '../components/Icons';
 import { EmptyState, ErrorState, SkeletonRows, SkeletonShelf } from '../components/States';
@@ -24,7 +25,14 @@ export function Search() {
     e.preventDefault();
     const value = text.trim();
     inputRef.current?.blur();
+    if (value) searches.add(value);
     setParams(value ? { q: value } : {});
+  };
+  const recent = useSearches();
+  const repeat = (value: string) => {
+    setText(value);
+    searches.add(value);
+    setParams({ q: value });
   };
 
   const songs = useQuery(q ? `search:${region}:${q.toLowerCase()}` : null, (s) => youtube.search(q, region, s), { persistMs: DAY });
@@ -65,6 +73,23 @@ export function Search() {
         )}
         <button type="submit" className="searchbox__go">Buscar</button>
       </form>
+
+      {!q && recent.length > 0 && (
+        <Section title="Búsquedas recientes" action={<button className="link-btn" onClick={() => searches.clear()}>Borrar</button>}>
+          <div className="recent-searches">
+            {recent.map((r) => (
+              <span key={r} className="recent-search">
+                <button className="recent-search__go" onClick={() => repeat(r)}>
+                  {r}
+                </button>
+                <button className="recent-search__x" onClick={() => searches.remove(r)} aria-label={`Quitar «${r}» del historial`}>
+                  <IconClose size={14} />
+                </button>
+              </span>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {!q ? (
         <Section title="Explorar géneros">
