@@ -1,0 +1,87 @@
+import { useEffect, useRef } from 'react';
+import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
+import { FullPlayer } from './components/FullPlayer';
+import { IconHome, IconLibrary, IconSearch } from './components/Icons';
+import { MiniPlayer } from './components/MiniPlayer';
+import { Toast } from './components/Toast';
+import { TrackMenu } from './components/TrackMenu';
+import { ArtistScreen } from './screens/Artist';
+import { GenreScreen } from './screens/Genre';
+import { Home } from './screens/Home';
+import { LibraryScreen, LikedScreen } from './screens/Library';
+import { PlaylistScreen } from './screens/Playlist';
+import { Search } from './screens/Search';
+import { EmptyState } from './components/States';
+
+const NAV = [
+  { to: '/', label: 'Inicio', Icon: IconHome, end: true },
+  { to: '/search', label: 'Buscar', Icon: IconSearch, end: false },
+  { to: '/library', label: 'Biblioteca', Icon: IconLibrary, end: false },
+];
+
+function Nav({ className }: { className: string }) {
+  return (
+    <nav className={className} aria-label="Principal">
+      {NAV.map(({ to, label, Icon, end }) => (
+        <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}>
+          <Icon size={24} />
+          <span>{label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+/** Vuelve arriba al cambiar de pantalla. */
+function ScrollReset({ target }: { target: React.RefObject<HTMLElement | null> }) {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    target.current?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
+  }, [pathname, target]);
+  return null;
+}
+
+function Shell() {
+  const mainRef = useRef<HTMLElement>(null);
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <img src="./icons/icon.svg" alt="" width={32} height={32} />
+          <span>Musica</span>
+        </div>
+        <Nav className="sidebar__nav" />
+      </aside>
+      <main className="main" ref={mainRef}>
+        <ScrollReset target={mainRef} />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/search" element={<Search />} />
+          <Route path="/library" element={<LibraryScreen />} />
+          <Route path="/liked" element={<LikedScreen />} />
+          <Route path="/playlist/:id" element={<PlaylistScreen />} />
+          <Route path="/artist/:id" element={<ArtistScreen />} />
+          <Route path="/genre/:genre" element={<GenreScreen />} />
+          <Route path="*" element={<div className="page"><EmptyState title="Página no encontrada" /></div>} />
+        </Routes>
+      </main>
+      <div className="dock">
+        <MiniPlayer />
+        <Nav className="tabbar" />
+      </div>
+      <FullPlayer />
+      <TrackMenu />
+      <Toast />
+    </div>
+  );
+}
+
+export function App() {
+  // HashRouter: las URLs (#/playlist/...) funcionan en GitHub Pages sin configurar el servidor.
+  return (
+    <HashRouter>
+      <Shell />
+    </HashRouter>
+  );
+}

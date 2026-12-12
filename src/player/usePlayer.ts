@@ -1,0 +1,22 @@
+import { useSyncExternalStore } from 'react';
+import { library } from '../library/store';
+import { PlayerEngine, type PlayerState, type Progress } from './engine';
+
+export const player = new PlayerEngine();
+
+// Cada canción que empieza a sonar pasa a "Escuchado recientemente".
+player.onTrackStart((t) => library.addRecent(t));
+
+export function usePlayer(): PlayerState {
+  return useSyncExternalStore(player.subscribe, player.getState, player.getState);
+}
+
+/** Posición/duración: se actualiza varias veces por segundo, por eso va aparte. */
+export function useProgress(): Progress {
+  return useSyncExternalStore(player.subscribeProgress, player.getProgress, player.getProgress);
+}
+
+export function useCurrentTrack() {
+  const s = usePlayer();
+  return s.queue[s.index];
+}

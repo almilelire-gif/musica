@@ -1,0 +1,52 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import type { Artist, Playlist, Track } from '../api/types';
+import { Artwork } from './Artwork';
+
+export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+  return (
+    <section className="section">
+      <div className="section__head">
+        <h2 className="section__title">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function Shelf({ children }: { children: ReactNode }) {
+  return <div className="shelf">{children}</div>;
+}
+
+export function PlaylistCard({ playlist }: { playlist: Playlist }) {
+  return (
+    <Link to={`/playlist/${playlist.id}`} className="card">
+      <Artwork art={playlist.artwork} size="medium" />
+      <span className="card__title">{playlist.name}</span>
+      <span className="card__sub">
+        {playlist.isAlbum ? 'Álbum' : 'Playlist'} · {playlist.owner.name}
+      </span>
+    </Link>
+  );
+}
+
+export function ArtistCard({ artist }: { artist: Artist }) {
+  return (
+    <Link to={`/artist/${artist.id}`} className="card card--artist">
+      <Artwork art={artist.avatar} size="medium" round />
+      <span className="card__title">{artist.name}</span>
+      <span className="card__sub">Artista</span>
+    </Link>
+  );
+}
+
+export function TrackCard({ track, onPlay }: { track: Track; onPlay: () => void }) {
+  return (
+    <button className="card" onClick={onPlay} aria-label={`Reproducir ${track.title} de ${track.artist.name}`}>
+      <Artwork art={track.artwork} size="medium" />
+      <span className="card__title">{track.title}</span>
+      <span className="card__sub">{track.artist.name}</span>
+    </button>
+  );
+}

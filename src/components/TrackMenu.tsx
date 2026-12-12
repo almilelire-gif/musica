@@ -1,0 +1,68 @@
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { library, useIsLiked } from '../library/store';
+import { player } from '../player/usePlayer';
+import { Artwork } from './Artwork';
+import { IconExternal, IconHeart, IconPlus, IconQueue, IconUser } from './Icons';
+import { ui, useUi } from './ui';
+
+/** Hoja de acciones para una canción (se abre con el botón "···"). */
+export function TrackMenu() {
+  const { menuTrack: track } = useUi();
+  const liked = useIsLiked(track?.id);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!track) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && ui.closeTrackMenu();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [track]);
+
+  if (!track) return null;
+  const close = () => ui.closeTrackMenu();
+  const act = (fn: () => void) => () => {
+    fn();
+    close();
+  };
+
+  return (
+    <div className="sheet-backdrop" onClick={close}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={`Opciones de ${track.title}`} onClick={(e) => e.stopPropagation()}>
+        <div className="sheet__head">
+          <Artwork art={track.artwork} size="small" />
+          <div>
+            <div className="sheet__title">{track.title}</div>
+            <div className="sheet__sub">{track.artist.name}</div>
+          </div>
+        </div>
+        <button className="sheet__item" onClick={act(() => library.toggleLike(track))}>
+          <IconHeart size={22} filled={liked} /> {liked ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+        </button>
+        <button className="sheet__item" onClick={act(() => player.playNext(track))}>
+          <IconPlus size={22} /> Reproducir a continuación
+        </button>
+        <button className="sheet__item" onClick={act(() => player.addToQueue(track))}>
+          <IconQueue size={22} /> Añadir a la cola
+        </button>
+        <button
+          className="sheet__item"
+          onClick={act(() => {
+            ui.closePlayer();
+            navigate(`/artist/${track.artist.id}`);
+          })}
+        >
+          <IconUser size={22} /> Ir al artista
+        </button>
+        {track.permalink && (
+          <a className="sheet__item" href={track.permalink} target="_blank" rel="noreferrer" onClick={close}>
+            <IconExternal size={22} /> Abrir en Audius
+          </a>
+        )}
+        <button className="sheet__cancel" onClick={close}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
