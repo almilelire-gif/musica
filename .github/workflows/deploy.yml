@@ -33,6 +33,10 @@ jobs:
         env:
           # Clave de la API de YouTube (secreto del repositorio). Sin ella, la app muestra cómo configurarla.
           VITE_YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          # Supabase (inicio de sesión). La dirección y la clave «anon» son públicas por diseño:
+          # la seguridad la ponen las reglas por fila de supabase/schema.sql.
+          VITE_SUPABASE_URL: https://qdarqltnuorqvfppxkqy.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
