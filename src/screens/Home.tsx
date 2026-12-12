@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import { GENRES, REGIONS, youtube } from '../api/youtube';
+import { diversify, without } from '../api/dedupe';
+import type { Track } from '../api/types';
 import { HOUR, useQuery } from '../api/useQuery';
 import { Section, Shelf, TrackCard } from '../components/Cards';
 import { ErrorState, SkeletonShelf } from '../components/States';
@@ -21,8 +23,18 @@ function greeting() {
 const regionLabel = (id: string) => REGIONS.find((r) => r.id === id)?.label ?? id;
 
 /** Estantería con lo más visto de un país (1 unidad de cupo; se guarda 3 h). */
-function ChartShelf({ region, title }: { region: string; title: string }) {
-  const chart = useQuery(`chart:${region}`, (s) => youtube.chart(region, s), { persistMs: 3 * HOUR });
+function useChart(region: string) {
+  return useQuery(`chart:${region}`, (s) => youtube.chart(region, s), { persistMs: 3 * HOUR });
+}
+
+/**
+ * Estantería con lo más visto de un país (1 unidad de cupo; se guarda 3 h).
+ * `exclude`: canciones que ya salen más arriba, para no repetirlas. Como mucho 2 seguidas del mismo artista.
+ */
+function ChartShelf({ region, title, exclude }: { region: string; title: string; exclude?: Track[] }) {
+  const raw = useChart(region);
+  const list = raw.data ? diversify(exclude ? without(raw.data, exclude) : raw.data) : undefined;
+  const chart = { ...raw, data: list };
   return (
     <Section title={title} action={<Link className="link-btn" to={`/top/${region}`}>Ver todo</Link>}>
       {chart.error ? (
@@ -44,6 +56,9 @@ export function Home() {
   const region = useRegion();
   const { recents, likedTracks } = useLibrary();
   const others = ['PR', 'MX', 'CO', 'US', 'AR'].filter((r) => r !== region).slice(0, 2);
+  // Lo que ya sale en tu país no se repite en los demás países.
+  const main = useChart(region).data;
+  const first = useChart(others[0]).data;
 
   return (
     <div className="page">
@@ -90,8 +105,8 @@ export function Home() {
         <Link to="/search" className="link-btn more-link">Todos los géneros</Link>
       </Section>
 
-      {others.map((r) => (
-        <ChartShelf key={r} region={r} title={`Lo más escuchado en ${regionLabel(r)}`} />
+      {others.map((r, i) => (
+        <ChartShelf key={r} region={r} title={`Lo más escuchado en ${regionLabel(r)}`} exclude={[...(main ?? []), ...(i > 0 ? first ?? [] : [])]} />
       ))}
 
       <p className="credit">Música y vídeos de YouTube. Musica no aloja ningún archivo.</p>

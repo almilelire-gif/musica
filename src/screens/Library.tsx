@@ -1,3 +1,4 @@
+import { dedupeArtists } from '../api/dedupe';
 import { Link } from 'react-router-dom';
 import { ArtistCard, PlaylistCard, Section, Shelf } from '../components/Cards';
 import { IconHeart, IconPlay, IconShuffle } from '../components/Icons';
@@ -38,7 +39,7 @@ export function LibraryScreen() {
       {lib.followedArtists.length > 0 && (
         <Section title="Artistas que sigues">
           <Shelf>
-            {lib.followedArtists.map((a) => <ArtistCard key={a.id} artist={a} />)}
+            {dedupeArtists(lib.followedArtists).map((a) => <ArtistCard key={a.id} artist={a} />)}
           </Shelf>
         </Section>
       )}

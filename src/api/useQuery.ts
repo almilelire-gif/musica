@@ -7,8 +7,16 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const memory = new Map<string, { at: number; value: unknown }>();
 const MEMORY_TTL = 10 * 60 * 1000;
-const PREFIX = 'musica.cache.';
+// Cambiar la versión invalida lo guardado cuando cambia el formato de los datos.
+const PREFIX = 'musica.cache.v2.';
 const MAX_PERSISTED = 60;
+
+// Borra la caché de versiones anteriores.
+try {
+  for (const k of Object.keys(localStorage)) if (k.startsWith('musica.cache.') && !k.startsWith(PREFIX)) localStorage.removeItem(k);
+} catch {
+  /* sin localStorage */
+}
 
 function readPersisted<T>(key: string, ttl: number): T | undefined {
   try {

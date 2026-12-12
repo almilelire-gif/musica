@@ -1,3 +1,4 @@
+import { songKey } from '../api/dedupe';
 // Biblioteca personal guardada en el propio dispositivo (localStorage).
 // No hay cuentas de usuario: cada navegador tiene su biblioteca.
 
@@ -69,7 +70,8 @@ export const library = {
   toggleSavePlaylist: (p: Playlist) => set({ ...data, savedPlaylists: toggleIn(data.savedPlaylists, p) }),
   toggleFollow: (a: Artist) => set({ ...data, followedArtists: toggleIn(data.followedArtists, a) }),
   addRecent: (t: Track) =>
-    set({ ...data, recents: [t, ...data.recents.filter((x) => x.id !== t.id)].slice(0, MAX_RECENTS) }),
+    // La misma canción en otra versión (letra, visualizer…) tampoco se repite en el historial.
+    set({ ...data, recents: [t, ...data.recents.filter((x) => x.id !== t.id && songKey(x) !== songKey(t))].slice(0, MAX_RECENTS) }),
   clearRecents: () => set({ ...data, recents: [] }),
 };
 

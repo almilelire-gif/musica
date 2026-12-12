@@ -22,6 +22,10 @@ export interface Track {
   duration: number;
   /** Enlace al vídeo en YouTube. */
   permalink?: string;
+  /** Nombre del canal que subió el vídeo (para saber si es oficial). */
+  channel?: string;
+  /** Reproducciones en YouTube. */
+  views?: number;
 }
 
 export interface Playlist {

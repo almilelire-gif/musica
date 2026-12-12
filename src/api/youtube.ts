@@ -8,6 +8,7 @@
 // La clave se inyecta al compilar (VITE_YOUTUBE_API_KEY). Viaja dentro de la web, así que DEBE
 // estar restringida en Google Cloud a este dominio y solo a la YouTube Data API v3.
 
+import { compact, dedupeArtists, dedupeTracks, splitArtists } from './dedupe';
 import type { Artist, Artwork, Playlist, Track } from './types';
 
 const API = 'https://www.googleapis.com/youtube/v3';
@@ -124,6 +125,17 @@ export function cleanTitle(rawTitle: string, channelTitle: string): { title: str
     if (parts.length >= 2 && parts[0].length > 0 && parts[0].length <= 80) {
       artist = parts[0].trim();
       title = parts.slice(1).join(' - ').trim() || title;
+      // "Canción - Artista": si el canal es uno de los artistas de la segunda parte, están al revés.
+      const ch = compact(channel);
+      const inPart = (part: string) => splitArtists(part).some((a) => { const k = compact(a); return k.length > 1 && (ch === k || ch.startsWith(k)); });
+      // Sin pistas del canal: "Diles - Bad Bunny, Ozuna, Farruko" (varios artistas solo en la segunda parte).
+      const many = (part: string) => /,|&|\sx\s/i.test(part);
+      const swap = ch && !inPart(parts[0]) && inPart(parts[1]);
+      const swapByList = !inPart(parts[0]) && !many(parts[0]) && many(parts[1]) && !/\b(feat|ft)\b/i.test(parts[1]);
+      if (parts.length === 2 && (swap || swapByList)) {
+        artist = parts[1].trim();
+        title = parts[0].trim();
+      }
     }
   }
   // "Canción | Álbum" o "Artista | Canción | Álbum": nos quedamos con la canción.
@@ -138,6 +150,7 @@ export function cleanTitle(rawTitle: string, channelTitle: string): { title: str
       title = segs[0];
     }
   }
+  artist = artist.replace(/^[^\p{L}\p{N}]+/u, '').trim() || channel;
   // "BAD BUNNY" en el título y "Bad Bunny" como canal: mejor el nombre del canal.
   if (norm(artist) === norm(channel)) artist = channel;
   return { artist, title: title || decodeEntities(rawTitle) };
@@ -178,6 +191,8 @@ export function toTrack(v: Json): Track | null {
     artwork: videoArtwork(v.id, v.snippet.thumbnails),
     duration,
     permalink: `https://www.youtube.com/watch?v=${v.id}`,
+    channel: decodeEntities(v.snippet.channelTitle ?? '') || undefined,
+    views: v.statistics?.viewCount ? Number(v.statistics.viewCount) : undefined,
   };
 }
 
@@ -221,7 +236,8 @@ function chunk<T>(list: T[], size: number): T[][] {
 
 // ---------------- Endpoints ----------------
 
-const VIDEO_PARTS = 'snippet,contentDetails,status';
+// statistics no cuesta más y sirve para elegir la mejor versión de cada canción.
+const VIDEO_PARTS = 'snippet,contentDetails,status,statistics';
 
 /** Detalles de vídeos por id, en el mismo orden (1 unidad por cada 50). */
 async function videosByIds(ids: string[], signal?: AbortSignal): Promise<Track[]> {
@@ -249,22 +265,16 @@ async function channelsByIds(ids: string[], signal?: AbortSignal): Promise<Artis
  * o los que tienen bastantes suscriptores. Descarta canales de letras y recopilaciones pequeñas.
  */
 export function pickArtists(channels: Artist[], counts: Map<string, number>, query: string): Artist[] {
-  const q = norm(query);
+  const q = compact(query);
   const matches = (a: Artist) => {
-    const n = norm(a.name);
+    const n = compact(a.name);
     return n.length > 1 && (q.includes(n) || n.includes(q));
   };
   const anyMatch = channels.some(matches);
   // Si se ha buscado un artista concreto, solo se muestra ese artista (los demás suelen ser canales de letras o recopilaciones).
   const keep = (a: Artist) => (anyMatch ? matches(a) : (counts.get(a.id) ?? 0) >= 3 || (a.subscribers ?? 0) >= 200_000);
-  // El mismo artista puede tener canal normal y canal "Topic": uno solo, el de más suscriptores.
-  const byName = new Map<string, Artist>();
-  for (const a of channels.filter(keep)) {
-    const k = norm(a.name);
-    const prev = byName.get(k);
-    if (!prev || (a.subscribers ?? 0) > (prev.subscribers ?? 0)) byName.set(k, a);
-  }
-  return [...byName.values()]
+  // El mismo artista puede tener canal normal, VEVO y "Topic": uno solo, el de más suscriptores.
+  return dedupeArtists(channels.filter(keep))
     .sort((a, b) => Number(matches(b)) - Number(matches(a)) || (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
     .slice(0, 8);
 }
@@ -278,7 +288,8 @@ export const youtube = {
   /** Vídeos musicales más vistos del momento en un país (1 unidad). */
   chart: async (region: string, signal?: AbortSignal): Promise<Track[]> => {
     const res = await get<{ items: Json[] }>('/videos', { part: VIDEO_PARTS, chart: 'mostPopular', videoCategoryId: 10, regionCode: region, maxResults: 50 }, signal);
-    return (res.items ?? []).map(toTrack).filter((t): t is Track => !!t && isSong(t));
+    const tracks = (res.items ?? []).map(toTrack).filter((t): t is Track => !!t && isSong(t));
+    return dedupeTracks(tracks, { hideVariants: true });
   },
 
   /** Búsqueda de canciones (101 unidades). Los artistas se deducen de los resultados (+1). */
@@ -289,7 +300,7 @@ export const youtube = {
       signal,
     );
     const ids = (res.items ?? []).map((i) => i.id?.videoId as string);
-    const tracks = (await videosByIds(ids, signal)).filter(isSong);
+    const tracks = dedupeTracks((await videosByIds(ids, signal)).filter(isSong), { hideVariants: true, query });
     // Canales que más aparecen en los resultados = artistas relacionados.
     const counts = new Map<string, number>();
     for (const t of tracks) counts.set(t.artist.id, (counts.get(t.artist.id) ?? 0) + 1);
@@ -313,8 +324,11 @@ export const youtube = {
     return toPlaylist(res.items[0]);
   },
 
-  /** Canciones de una playlist (hasta `max`; 2 unidades por cada 50). */
-  playlistTracks: async (id: string, max = 150, signal?: AbortSignal): Promise<Track[]> => {
+  /**
+   * Canciones de una playlist (hasta `max`; 2 unidades por cada 50).
+   * `dedupe`: una sola versión de cada canción (para los vídeos subidos por un artista).
+   */
+  playlistTracks: async (id: string, max = 150, signal?: AbortSignal, opts: { dedupe?: boolean } = {}): Promise<Track[]> => {
     const ids: string[] = [];
     let pageToken: string | undefined;
     do {
@@ -322,7 +336,8 @@ export const youtube = {
       for (const it of res.items ?? []) if (it.contentDetails?.videoId) ids.push(it.contentDetails.videoId);
       pageToken = res.nextPageToken;
     } while (pageToken && ids.length < max);
-    return (await videosByIds(ids.slice(0, max), signal)).filter(isSong);
+    const tracks = (await videosByIds(ids.slice(0, max), signal)).filter(isSong);
+    return opts.dedupe ? dedupeTracks(tracks) : tracks;
   },
 
   artist: async (id: string, signal?: AbortSignal): Promise<Artist> => {

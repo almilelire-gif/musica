@@ -16,7 +16,7 @@ export function ArtistScreen() {
   const { id = '' } = useParams();
   const info = useQuery(`artist:${id}`, (s) => youtube.artist(id, s), { persistMs: 6 * HOUR });
   const uploadsId = info.data?.uploadsId;
-  const tracks = useQuery(uploadsId ? `uploads:${uploadsId}` : null, (s) => youtube.playlistTracks(uploadsId!, 50, s), { persistMs: 6 * HOUR });
+  const tracks = useQuery(uploadsId ? `uploads:${uploadsId}` : null, (s) => youtube.playlistTracks(uploadsId!, 50, s, { dedupe: true }), { persistMs: 6 * HOUR });
   const playlists = useQuery(`artist-playlists:${id}`, (s) => youtube.artistPlaylists(id, s), { persistMs: 6 * HOUR });
   const lib = useLibrary();
   const [expanded, setExpanded] = useState(false);

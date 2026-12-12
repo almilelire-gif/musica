@@ -79,3 +79,20 @@ describe('pickArtists', () => {
   });
 });
 
+describe('títulos al revés', () => {
+  it('"Canción - Artista" cuando el canal es el artista', () => {
+    expect(cleanTitle('Te Robaré - Nicky Jam x Ozuna | Video Oficial', 'NickyJamTV')).toEqual({ artist: 'Nicky Jam x Ozuna', title: 'Te Robaré' });
+    expect(cleanTitle('Escápate Conmigo - Wisin, Ozuna (Official Video)', 'Wisin')).toEqual({ artist: 'Wisin, Ozuna', title: 'Escápate Conmigo' });
+  });
+  it('"Canción - varios artistas" sin pistas del canal', () => {
+    expect(cleanTitle('Diles - Bad Bunny, Ozuna, Farruko, Arcangel, Ñengo Flow', 'Trap Kingz')).toEqual({ artist: 'Bad Bunny, Ozuna, Farruko, Arcangel, Ñengo Flow', title: 'Diles' });
+    expect(cleanTitle('Daddy Yankee - Con Calma ft. Snow', 'Canal')).toEqual({ artist: 'Daddy Yankee', title: 'Con Calma ft. Snow' });
+  });
+  it('no da la vuelta al formato normal', () => {
+    expect(cleanTitle('Ozuna - Se Preparó (Video Oficial)', 'Ozuna')).toEqual({ artist: 'Ozuna', title: 'Se Preparó' });
+  });
+  it('quita emojis al principio del artista', () => {
+    expect(cleanTitle('🎵 KAROL G - Provenza', 'Canal X').artist).toBe('KAROL G');
+  });
+});
+
