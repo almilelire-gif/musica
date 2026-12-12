@@ -4,7 +4,7 @@ import { useProgress } from '../player/usePlayer';
 import { formatTime } from './format';
 
 export function SeekBar() {
-  const { position, duration, buffered } = useProgress();
+  const { position, duration } = useProgress();
   const [drag, setDrag] = useState<number | null>(null);
   const value = drag ?? position;
   const max = duration > 0 ? duration : 1;
@@ -20,7 +20,7 @@ export function SeekBar() {
 
   return (
     <div className="seek">
-      <div className="seek__track" style={{ ['--played' as string]: pct(value), ['--buffered' as string]: pct(buffered) }}>
+      <div className="seek__track" style={{ ['--played' as string]: pct(value), ['--buffered' as string]: pct(value) }}>
         <input
           type="range"
           className="seek__input"

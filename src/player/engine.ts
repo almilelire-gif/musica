@@ -1,18 +1,6 @@
-// Motor de reproducción. Independiente de React.
-//
-// Decisiones pensadas para iOS/WebKit (ver docs/ios-audio.md):
-//  1. Un ÚNICO <audio> para toda la sesión. Cambiar de canción = cambiar `src` del mismo elemento.
-//     iOS trata el elemento como sesión de audio "multimedia" y la mantiene viva en segundo plano.
-//  2. NUNCA se usa Web Audio (AudioContext): iOS lo suspende al bloquear la pantalla.
-//  3. Al terminar una canción, la siguiente se carga y se llama a play() de forma SÍNCRONA dentro
-//     del evento `ended`, sin esperar a ninguna petición. Por eso el `src` es la URL de redirección
-//     de Audius y no una URL que haya que pedir antes.
-//  4. Los manejadores de Media Session se (re)registran cada vez que empieza a sonar: iOS ignora
-//     los que se registran antes de que la página sea la que "está reproduciendo".
-//  5. No se registran seekbackward/seekforward, para que la pantalla de bloqueo muestre
-//     anterior/siguiente en lugar de "±10 s".
+// Motor de reproducción: cola, aleatorio, repetir, Media Session y persistencia.
+// No sabe nada de YouTube: controla un `MediaBackend` (ver player/youtube.ts).
 
-import { streamUrl } from '../api/audius';
 import type { Track } from '../api/types';
 
 export type RepeatMode = 'off' | 'all' | 'one';
@@ -24,19 +12,41 @@ export interface PlayerState {
   status: Status;
   shuffle: boolean;
   repeat: RepeatMode;
-  /** Mensaje breve para mostrar al usuario (errores, avisos). */
+  /** Mensaje breve para el usuario (errores, avisos). */
   notice?: { id: number; text: string };
 }
 
 export interface Progress {
   position: number;
   duration: number;
-  buffered: number;
 }
 
-const STORAGE_KEY = 'musica.player.v1';
+export interface BackendEvents {
+  playing(): void;
+  paused(): void;
+  buffering(): void;
+  ended(): void;
+  /** `unavailable`: el vídeo no existe o no se puede reproducir fuera de YouTube. */
+  error(kind: 'unavailable' | 'failed'): void;
+  time(): void;
+  /** El navegador no dejó empezar sin un toque directo (típico de iPhone). */
+  blocked(): void;
+}
+
+export interface MediaBackend {
+  /** Carga un vídeo. Con autoplay=false solo lo deja preparado (miniatura visible). */
+  load(id: string, autoplay: boolean, start: number): void;
+  play(): void;
+  pause(): void;
+  seek(seconds: number): void;
+  currentTime(): number;
+  duration(): number;
+  bind(events: BackendEvents): void;
+}
+
+const STORAGE_KEY = 'musica.player.v2';
 const MAX_PERSISTED = 300;
-const MAX_CONSECUTIVE_ERRORS = 3;
+const MAX_CONSECUTIVE_ERRORS = 4;
 
 export function shuffled<T>(list: T[]): T[] {
   const a = list.slice();
@@ -48,10 +58,7 @@ export function shuffled<T>(list: T[]): T[] {
 }
 
 export class PlayerEngine {
-  readonly audio: HTMLAudioElement;
-
   private queue: Track[] = [];
-  /** Orden original de la cola, para volver a él al desactivar el modo aleatorio. */
   private originalQueue: Track[] = [];
   private index = -1;
   private status: Status = 'idle';
@@ -59,37 +66,48 @@ export class PlayerEngine {
   private repeat: RepeatMode = 'off';
   private notice?: { id: number; text: string };
 
-  /** Id de la canción cargada actualmente en el <audio>. */
   private loadedId: string | null = null;
-  /** El usuario quiere que suene (distingue pausas propias de cortes del sistema). */
   private wantPlay = false;
-  private pendingSeek = 0;
   private retries = 0;
   private consecutiveErrors = 0;
   private lastStartedId: string | null = null;
   private lastPersist = 0;
-  private audioSessionSet = false;
+  private pendingPosition = 0;
 
   private snapshot: PlayerState;
-  private progressSnapshot: Progress = { position: 0, duration: 0, buffered: 0 };
+  private progressSnapshot: Progress = { position: 0, duration: 0 };
   private listeners = new Set<() => void>();
   private progressListeners = new Set<() => void>();
   private trackStartListeners = new Set<(t: Track) => void>();
-  private storage: Storage | null;
 
-  constructor(audio?: HTMLAudioElement, storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null) {
-    this.storage = storage;
-    this.audio = audio ?? document.createElement('audio');
-    this.audio.preload = 'auto';
-    this.audio.setAttribute('playsinline', '');
-    this.audio.setAttribute('aria-hidden', 'true');
-    if (!this.audio.isConnected && typeof document !== 'undefined') {
-      this.audio.style.display = 'none';
-      document.body.appendChild(this.audio);
-    }
+  constructor(
+    private backend: MediaBackend,
+    private storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
+  ) {
     this.restore();
     this.snapshot = this.buildSnapshot();
-    this.bindAudioEvents();
+    backend.bind({
+      playing: () => this.onPlaying(),
+      paused: () => this.onPaused(),
+      buffering: () => {
+        if (this.wantPlay) this.setStatus('loading');
+      },
+      ended: () => this.onEnded(),
+      error: (kind) => this.onError(kind),
+      time: () => this.onTime(),
+      blocked: () => {
+        if (this.status === 'playing') return;
+        this.wantPlay = false;
+        this.setStatus('paused');
+        this.notify('Toca el vídeo para empezar a reproducir');
+      },
+    });
+    // Deja preparada la canción restaurada (se ve su miniatura) sin reproducirla.
+    const cur = this.current;
+    if (cur) {
+      this.loadedId = cur.id;
+      backend.load(cur.id, false, this.pendingPosition);
+    }
     if (typeof window !== 'undefined') {
       window.addEventListener('pagehide', () => this.persist(true));
       document.addEventListener('visibilitychange', () => {
@@ -121,19 +139,15 @@ export class PlayerEngine {
     return this.queue[this.index];
   }
 
-  // ---------------- Acciones públicas ----------------
+  // ---------------- Acciones ----------------
 
-  /**
-   * Sustituye la cola y empieza a sonar. Debe llamarse directamente desde un toque/clic
-   * (iOS exige un gesto del usuario para el primer play()).
-   */
+  /** Sustituye la cola y empieza a sonar. Llamar directamente desde un toque/clic. */
   playQueue(tracks: Track[], startIndex = 0, opts: { shuffle?: boolean } = {}) {
     if (!tracks.length) return;
     if (opts.shuffle !== undefined) this.shuffle = opts.shuffle;
     this.originalQueue = tracks.slice();
     let start = Math.min(Math.max(startIndex, 0), tracks.length - 1);
     if (this.shuffle) {
-      // Con "aleatorio" desde el botón general se empieza por una canción al azar.
       if (opts.shuffle) start = Math.floor(Math.random() * tracks.length);
       const first = tracks[start];
       this.queue = [first, ...shuffled(tracks.filter((_, i) => i !== start))];
@@ -147,16 +161,20 @@ export class PlayerEngine {
   play() {
     const track = this.current;
     if (!track) return;
-    if (this.loadedId !== track.id || !this.audio.src) {
-      this.load(this.index, true, this.pendingSeek);
+    this.wantPlay = true;
+    if (this.loadedId !== track.id) {
+      this.load(this.index, true, this.pendingPosition);
       return;
     }
-    this.startAudio();
+    if (this.status !== 'playing') this.setStatus('loading');
+    this.updatePositionState();
+    this.backend.play();
   }
 
   pause() {
     this.wantPlay = false;
-    this.audio.pause();
+    this.backend.pause();
+    this.setStatus('paused');
   }
 
   toggle() {
@@ -164,31 +182,30 @@ export class PlayerEngine {
     else this.play();
   }
 
-  next(fromEnded = false) {
+  next(auto = false) {
     if (!this.queue.length) return;
     let i = this.index + 1;
     if (i >= this.queue.length) {
       if (this.repeat === 'all') i = 0;
       else {
-        if (fromEnded) {
+        if (auto) {
           this.wantPlay = false;
           this.setStatus('paused');
         }
         return;
       }
     }
-    this.load(i, fromEnded ? this.wantPlay : true);
+    this.load(i, true);
   }
 
   previous() {
     if (!this.queue.length) return;
-    if (this.audio.currentTime > 3 || (this.index === 0 && this.repeat !== 'all')) {
+    if (this.backend.currentTime() > 3 || (this.index === 0 && this.repeat !== 'all')) {
       this.seek(0);
       if (this.status !== 'playing') this.play();
       return;
     }
-    const i = this.index - 1 < 0 ? this.queue.length - 1 : this.index - 1;
-    this.load(i, true);
+    this.load(this.index - 1 < 0 ? this.queue.length - 1 : this.index - 1, true);
   }
 
   playAt(i: number) {
@@ -197,19 +214,15 @@ export class PlayerEngine {
 
   seek(seconds: number) {
     if (!Number.isFinite(seconds)) return;
-    if (this.loadedId !== this.current?.id) {
-      this.pendingSeek = Math.max(0, seconds);
-      this.progressSnapshot = { ...this.progressSnapshot, position: this.pendingSeek };
-      this.emitProgress();
-      return;
-    }
-    const d = this.audio.duration;
-    this.audio.currentTime = Math.max(0, Number.isFinite(d) ? Math.min(seconds, d - 0.25) : seconds);
-    this.updatePositionState();
+    const d = this.backend.duration();
+    const t = Math.max(0, Number.isFinite(d) && d > 0 ? Math.min(seconds, d - 0.5) : seconds);
+    this.backend.seek(t);
+    this.pendingPosition = t;
+    this.progressSnapshot = { ...this.progressSnapshot, position: t };
     this.emitProgress();
+    this.updatePositionState();
   }
 
-  /** Añade justo después de la canción actual. */
   playNext(track: Track) {
     if (!this.queue.length) return this.playQueue([track]);
     this.queue.splice(this.index + 1, 0, track);
@@ -244,16 +257,14 @@ export class PlayerEngine {
 
   clear() {
     this.wantPlay = false;
-    this.audio.pause();
-    this.audio.removeAttribute('src');
-    this.audio.load();
+    this.backend.pause();
     this.queue = [];
     this.originalQueue = [];
     this.index = -1;
     this.loadedId = null;
     this.status = 'idle';
-    this.progressSnapshot = { position: 0, duration: 0, buffered: 0 };
-    if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+    this.progressSnapshot = { position: 0, duration: 0 };
+    if (typeof navigator !== 'undefined' && 'mediaSession' in navigator) navigator.mediaSession.metadata = null;
     this.emitProgress();
     this.commit();
   }
@@ -289,219 +300,133 @@ export class PlayerEngine {
 
   // ---------------- Internos ----------------
 
-  private load(i: number, autoplay: boolean, seekTo = 0) {
+  private load(i: number, autoplay: boolean, start = 0) {
     const track = this.queue[i];
     if (!track) return;
     this.index = i;
     this.retries = 0;
-    this.pendingSeek = seekTo;
     this.loadedId = track.id;
-    this.audio.src = streamUrl(track.id);
-    this.progressSnapshot = { position: seekTo, duration: track.duration, buffered: 0 };
+    this.pendingPosition = start;
+    this.wantPlay = autoplay;
+    this.progressSnapshot = { position: start, duration: track.duration };
     this.emitProgress();
     this.updateMetadata(track);
-    if (autoplay) this.startAudio();
-    else this.setStatus('paused', false);
+    // El estado se fija ANTES de pedir el vídeo: el reproductor puede avisar de "sonando" enseguida.
+    this.setStatus(autoplay ? 'loading' : 'paused', false);
     this.commit();
+    this.updatePositionState();
+    this.backend.load(track.id, autoplay, start);
   }
 
-  private startAudio() {
+  private onPlaying() {
+    this.consecutiveErrors = 0;
     this.wantPlay = true;
-    this.setupAudioSession();
-    if (this.status !== 'playing') this.setStatus('loading', false);
-    let p: Promise<void> | undefined;
-    try {
-      p = this.audio.play();
-    } catch {
-      /* navegadores antiguos */
+    this.setStatus('playing');
+    this.registerMediaSession();
+    const cur = this.current;
+    if (cur) {
+      this.updateMetadata(cur);
+      if (this.lastStartedId !== cur.id) {
+        this.lastStartedId = cur.id;
+        this.trackStartListeners.forEach((fn) => fn(cur));
+      }
     }
-    p?.catch((err: DOMException) => {
-      if (err?.name === 'NotAllowedError') {
-        // El navegador exige un toque del usuario (típico al restaurar la sesión).
-        this.wantPlay = false;
-        this.setStatus('paused');
-      }
-      // AbortError: se cambió de canción antes de empezar; no es un error real.
-    });
+    this.onTime();
+    this.updatePositionState();
   }
 
-  /** iOS 16.4+/17: declara que esto es reproducción multimedia (suena aunque el interruptor esté en silencio). */
-  private setupAudioSession() {
-    if (this.audioSessionSet) return;
-    this.audioSessionSet = true;
-    const nav = navigator as Navigator & { audioSession?: { type: string } };
-    try {
-      if (nav.audioSession) nav.audioSession.type = 'playback';
-    } catch {
-      /* no soportado */
+  private onPaused() {
+    if (this.status !== 'idle') this.setStatus('paused');
+    this.updatePositionState();
+    this.persist(true);
+  }
+
+  private onEnded() {
+    // Síncrono: la siguiente se pide en el mismo evento.
+    if (this.repeat === 'one') {
+      this.backend.seek(0);
+      this.backend.play();
+    } else {
+      this.next(true);
     }
   }
 
-  private bindAudioEvents() {
-    const a = this.audio;
-
-    a.addEventListener('playing', () => {
-      this.consecutiveErrors = 0;
-      this.setStatus('playing');
-      this.registerMediaSession();
-      const cur = this.current;
-      if (cur) {
-        this.updateMetadata(cur);
-        if (this.lastStartedId !== cur.id) {
-          this.lastStartedId = cur.id;
-          this.trackStartListeners.forEach((fn) => fn(cur));
-        }
-      }
-      this.updatePositionState();
-    });
-
-    a.addEventListener('pause', () => {
-      // 'pause' también se dispara justo antes de 'ended'; el estado se corrige en 'ended'.
-      if (!a.ended) this.wantPlay = false;
-      if (this.status !== 'idle') this.setStatus('paused');
-      this.updatePositionState();
-      this.persist(true);
-    });
-
-    a.addEventListener('waiting', () => {
-      if (this.wantPlay) this.setStatus('loading');
-    });
-
-    a.addEventListener('ended', () => {
-      // IMPORTANTE: todo síncrono. Nada de await/setTimeout antes de play() o iOS puede
-      // cerrar la sesión de audio con la pantalla bloqueada.
-      this.wantPlay = true;
-      if (this.repeat === 'one') {
-        a.currentTime = 0;
-        this.startAudio();
-      } else {
-        this.next(true);
-      }
-    });
-
-    a.addEventListener('loadedmetadata', () => {
-      if (this.pendingSeek > 0 && Number.isFinite(a.duration)) {
-        a.currentTime = Math.min(this.pendingSeek, a.duration - 1);
-      }
-      this.pendingSeek = 0;
-      this.onTime();
-      this.updatePositionState();
-    });
-
-    a.addEventListener('error', () => this.onError());
-    a.addEventListener('timeupdate', () => this.onTime());
-    a.addEventListener('durationchange', () => {
-      this.onTime();
-      this.updatePositionState();
-    });
-    a.addEventListener('progress', () => this.onTime());
-    a.addEventListener('seeked', () => {
-      this.onTime();
-      this.updatePositionState();
-    });
-  }
-
-  private onTime() {
-    const a = this.audio;
-    if (this.loadedId !== this.current?.id) return;
-    const duration = Number.isFinite(a.duration) && a.duration > 0 ? a.duration : this.current?.duration ?? 0;
-    let buffered = 0;
-    try {
-      if (a.buffered.length) buffered = a.buffered.end(a.buffered.length - 1);
-    } catch {
-      /* ignorar */
-    }
-    const position = this.pendingSeek > 0 ? this.pendingSeek : a.currentTime;
-    const prev = this.progressSnapshot;
-    if (Math.abs(prev.position - position) < 0.2 && prev.duration === duration && Math.abs(prev.buffered - buffered) < 1) return;
-    this.progressSnapshot = { position, duration, buffered };
-    this.emitProgress();
-    this.persist();
-  }
-
-  private onError() {
-    const a = this.audio;
-    if (!a.getAttribute('src') || !this.current) return;
+  private onError(kind: 'unavailable' | 'failed') {
     const track = this.current;
-    // 1.º intento: volver a pedir la redirección (el servidor puede elegir otro nodo).
-    if (this.retries < 1) {
+    if (!track) return;
+    if (kind === 'failed' && this.retries < 1) {
       this.retries++;
-      const pos = a.currentTime || this.pendingSeek;
-      this.pendingSeek = pos;
-      a.src = streamUrl(track.id, this.retries);
-      if (this.wantPlay) this.startAudio();
+      this.backend.load(track.id, this.wantPlay, this.backend.currentTime() || this.pendingPosition);
       return;
     }
     this.consecutiveErrors++;
-    this.notify(`No se pudo reproducir «${track.title}»`);
+    this.notify(kind === 'unavailable' ? `«${track.title}» no se puede reproducir aquí; pasando a la siguiente` : `No se pudo reproducir «${track.title}»`);
     const hasNext = this.index + 1 < this.queue.length || this.repeat === 'all';
-    if (this.wantPlay && hasNext && this.consecutiveErrors < MAX_CONSECUTIVE_ERRORS) {
+    if (hasNext && this.consecutiveErrors < MAX_CONSECUTIVE_ERRORS) {
       this.next(true);
     } else {
       this.wantPlay = false;
       this.setStatus('paused');
-      if (this.consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
-        this.notify('Varias canciones seguidas han fallado. Revisa tu conexión.');
-      }
+      if (this.consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) this.notify('Varias canciones seguidas han fallado. Revisa tu conexión.');
     }
   }
 
-  // ---------------- Media Session (pantalla de bloqueo / centro de control) ----------------
+  private onTime() {
+    if (this.loadedId !== this.current?.id) return;
+    const d = this.backend.duration();
+    const duration = Number.isFinite(d) && d > 0 ? d : this.current?.duration ?? 0;
+    const position = this.backend.currentTime();
+    const prev = this.progressSnapshot;
+    if (Math.abs(prev.position - position) < 0.2 && prev.duration === duration) return;
+    this.pendingPosition = position;
+    this.progressSnapshot = { position, duration };
+    this.emitProgress();
+    this.persist();
+  }
+
+  // ---------------- Media Session ----------------
 
   private updateMetadata(track: Track) {
-    if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
     const art = track.artwork;
     const artwork = [
-      art.small && { src: art.small, sizes: '150x150', type: 'image/jpeg' },
-      art.medium && { src: art.medium, sizes: '480x480', type: 'image/jpeg' },
-      art.large && { src: art.large, sizes: '1000x1000', type: 'image/jpeg' },
+      art.medium && { src: art.medium, sizes: '320x180', type: 'image/jpeg' },
+      art.large && art.large !== art.medium && { src: art.large, sizes: '1280x720', type: 'image/jpeg' },
     ].filter(Boolean) as MediaImage[];
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: track.title,
-        artist: track.artist.name,
-        album: track.genre ?? 'Musica',
-        artwork,
-      });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist.name, album: 'Musica', artwork });
     } catch {
       /* ignorar */
     }
   }
 
   private registerMediaSession() {
-    if (!('mediaSession' in navigator)) return;
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession;
     const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
       try {
         ms.setActionHandler(action, handler);
       } catch {
-        /* acción no soportada en este navegador */
+        /* no soportado */
       }
     };
     set('play', () => this.play());
     set('pause', () => this.pause());
-    set('stop', () => this.pause());
     set('previoustrack', () => this.previous());
     set('nexttrack', () => this.next());
-    set('seekto', (d) => {
-      if (d.seekTime !== undefined) this.seek(d.seekTime);
-    });
+    set('seekto', (d) => d.seekTime !== undefined && this.seek(d.seekTime));
     set('seekbackward', null);
     set('seekforward', null);
   }
 
   private updatePositionState() {
-    if (!('mediaSession' in navigator)) return;
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
     const ms = navigator.mediaSession;
     try {
       ms.playbackState = this.status === 'playing' || this.status === 'loading' ? 'playing' : this.status === 'paused' ? 'paused' : 'none';
-      const d = this.audio.duration;
+      const d = this.backend.duration();
       if (ms.setPositionState && Number.isFinite(d) && d > 0) {
-        ms.setPositionState({
-          duration: d,
-          playbackRate: this.audio.playbackRate || 1,
-          position: Math.min(Math.max(this.audio.currentTime, 0), d),
-        });
+        ms.setPositionState({ duration: d, playbackRate: 1, position: Math.min(Math.max(this.backend.currentTime(), 0), d) });
       }
     } catch {
       /* ignorar */
@@ -522,14 +447,7 @@ export class PlayerEngine {
   }
 
   private buildSnapshot(): PlayerState {
-    return {
-      queue: this.queue.slice(),
-      index: this.index,
-      status: this.status,
-      shuffle: this.shuffle,
-      repeat: this.repeat,
-      notice: this.notice,
-    };
+    return { queue: this.queue.slice(), index: this.index, status: this.status, shuffle: this.shuffle, repeat: this.repeat, notice: this.notice };
   }
 
   private commit(persist = true) {
@@ -548,7 +466,6 @@ export class PlayerEngine {
     if (!force && now - this.lastPersist < 5000) return;
     this.lastPersist = now;
     try {
-      // Se guarda una ventana de la cola alrededor de la canción actual.
       const start = Math.max(0, Math.min(this.index - 50, this.queue.length - MAX_PERSISTED));
       const queue = this.queue.slice(start, start + MAX_PERSISTED);
       const original = this.originalQueue.length <= MAX_PERSISTED ? this.originalQueue : [];
@@ -556,9 +473,9 @@ export class PlayerEngine {
         STORAGE_KEY,
         JSON.stringify({
           queue,
-          originalIds: original.map((t) => queue.indexOf(t)),
+          originalIdx: original.map((t) => queue.indexOf(t)),
           index: this.index - start,
-          position: this.loadedId === this.current?.id ? this.audio.currentTime || this.pendingSeek : this.pendingSeek,
+          position: this.pendingPosition,
           shuffle: this.shuffle,
           repeat: this.repeat,
         }),
@@ -576,14 +493,14 @@ export class PlayerEngine {
       const s = JSON.parse(raw);
       if (!Array.isArray(s.queue) || !s.queue.length) return;
       this.queue = s.queue;
-      const orig = Array.isArray(s.originalIds) ? (s.originalIds as number[]).map((i) => this.queue[i]).filter(Boolean) : [];
+      const orig = Array.isArray(s.originalIdx) ? (s.originalIdx as number[]).map((i) => this.queue[i]).filter(Boolean) : [];
       this.originalQueue = orig.length === this.queue.length ? orig : this.queue.slice();
       this.index = Math.min(Math.max(0, s.index | 0), this.queue.length - 1);
       this.shuffle = !!s.shuffle;
       this.repeat = ['off', 'all', 'one'].includes(s.repeat) ? s.repeat : 'off';
-      this.pendingSeek = Number(s.position) > 0 ? Number(s.position) : 0;
+      this.pendingPosition = Number(s.position) > 0 ? Number(s.position) : 0;
       this.status = 'paused';
-      this.progressSnapshot = { position: this.pendingSeek, duration: this.current?.duration ?? 0, buffered: 0 };
+      this.progressSnapshot = { position: this.pendingPosition, duration: this.current?.duration ?? 0 };
     } catch {
       /* datos corruptos: empezar de cero */
     }

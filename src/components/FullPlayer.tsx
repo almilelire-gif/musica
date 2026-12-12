@@ -52,6 +52,9 @@ export function FullPlayer() {
         </button>
       </header>
 
+      {/* Hueco del vídeo de YouTube (el reproductor se coloca encima; ver VideoStage). */}
+      <div className="full-video-slot" aria-hidden="true" />
+
       {playerTab === 'now' ? <NowPlaying onArtist={goArtist} /> : <QueueView />}
     </div>
   );
@@ -65,9 +68,6 @@ function NowPlaying({ onArtist }: { onArtist: () => void }) {
 
   return (
     <div className="now">
-      <div className="now__art">
-        <Artwork art={track.artwork} size="large" eager />
-      </div>
       <div className="now__meta">
         <div className="now__text">
           <h1 className="now__title">{track.title}</h1>
@@ -107,7 +107,7 @@ function NowPlaying({ onArtist }: { onArtist: () => void }) {
         </button>
         {track.permalink && (
           <a className="attribution" href={track.permalink} target="_blank" rel="noreferrer">
-            Escuchar en Audius
+            Ver en YouTube
           </a>
         )}
       </div>
@@ -159,7 +159,13 @@ function QueueView() {
         })}
       </ol>
       {queue.length > 0 && (
-        <button className="btn btn--ghost queue__clear" onClick={() => { player.clear(); ui.closePlayer(); }}>
+        <button
+          className="btn btn--ghost queue__clear"
+          onClick={() => {
+            player.clear();
+            ui.closePlayer();
+          }}
+        >
           Vaciar cola
         </button>
       )}

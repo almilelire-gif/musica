@@ -1,58 +1,49 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Track } from '../api/types';
-import { PlayerEngine } from './engine';
+import { PlayerEngine, type BackendEvents, type MediaBackend } from './engine';
 
-/** <audio> falso: registra llamadas y permite disparar eventos a mano. */
-class FakeAudio extends EventTarget {
-  src = '';
-  currentTime = 0;
-  duration = NaN;
-  paused = true;
-  ended = false;
-  preload = '';
-  playbackRate = 1;
-  isConnected = true;
-  style = {} as CSSStyleDeclaration;
-  buffered = { length: 0, end: () => 0 };
-  playCalls: string[] = [];
-  /** Si es true, play() no llega a sonar (como una fuente rota). */
-  broken = false;
-  private attrs = new Map<string, string>();
-  setAttribute(k: string, v: string) {
-    this.attrs.set(k, v);
+/** Reproductor simulado: registra llamadas y permite disparar eventos a mano. */
+class FakeBackend implements MediaBackend {
+  ev!: BackendEvents;
+  loaded: { id: string; autoplay: boolean; start: number }[] = [];
+  time = 0;
+  dur = 100;
+  playing = false;
+  bind(e: BackendEvents) {
+    this.ev = e;
   }
-  getAttribute(k: string) {
-    return k === 'src' ? this.src || null : this.attrs.get(k) ?? null;
+  load(id: string, autoplay: boolean, start: number) {
+    this.loaded.push({ id, autoplay, start });
+    this.time = start;
+    if (autoplay) this.start();
   }
-  removeAttribute(k: string) {
-    if (k === 'src') this.src = '';
-    this.attrs.delete(k);
-  }
-  load() {}
   play() {
-    this.playCalls.push(this.src);
-    this.paused = false;
-    this.ended = false;
-    if (!this.broken) this.dispatchEvent(new Event('playing'));
-    return Promise.resolve();
+    this.start();
   }
   pause() {
-    this.paused = true;
-    this.dispatchEvent(new Event('pause'));
+    this.playing = false;
+    this.ev.paused();
   }
-  /** Simula el final natural de la canción (como el navegador: pause y luego ended). */
-  finish() {
-    this.ended = true;
-    this.paused = true;
-    this.dispatchEvent(new Event('pause'));
-    this.dispatchEvent(new Event('ended'));
+  seek(t: number) {
+    this.time = t;
   }
-  fail() {
-    this.dispatchEvent(new Event('error'));
+  currentTime() {
+    return this.time;
+  }
+  duration() {
+    return this.dur;
+  }
+  /** Simula que el vídeo empieza a sonar. */
+  start() {
+    this.playing = true;
+    this.ev.playing();
+  }
+  get last() {
+    return this.loaded.at(-1);
   }
 }
 
-const track = (id: string): Track => ({ id, title: `T${id}`, artist: { id: 'a', name: 'A' }, artwork: { mirrors: [] }, duration: 100 });
+const track = (id: string): Track => ({ id, title: `T${id}`, artist: { id: 'a', name: 'A' }, artwork: {}, duration: 100 });
 const tracks = ['1', '2', '3', '4', '5'].map(track);
 
 function memoryStorage(): Storage {
@@ -69,67 +60,65 @@ function memoryStorage(): Storage {
   };
 }
 
-let audio: FakeAudio;
+let be: FakeBackend;
 let storage: Storage;
 let engine: PlayerEngine;
 
 beforeEach(() => {
-  audio = new FakeAudio();
+  be = new FakeBackend();
   storage = memoryStorage();
-  engine = new PlayerEngine(audio as unknown as HTMLAudioElement, storage);
+  engine = new PlayerEngine(be, storage);
 });
 
 const currentId = () => engine.getState().queue[engine.getState().index]?.id;
 
 describe('PlayerEngine', () => {
-  it('empieza a sonar la canción elegida con la URL de stream', () => {
+  it('empieza a sonar la canción elegida', () => {
     engine.playQueue(tracks, 2);
     expect(currentId()).toBe('3');
-    expect(audio.src).toContain('/tracks/3/stream');
-    expect(audio.playCalls).toHaveLength(1);
+    expect(be.last).toEqual({ id: '3', autoplay: true, start: 0 });
     expect(engine.getState().status).toBe('playing');
   });
 
-  it('al terminar una canción carga y reproduce la siguiente de forma síncrona', () => {
+  it('al terminar una canción pasa a la siguiente en el mismo evento', () => {
     engine.playQueue(tracks, 0);
-    audio.finish();
-    // Sin await: la llamada a play() de la siguiente ocurre dentro del propio evento `ended`.
+    be.ev.ended();
     expect(currentId()).toBe('2');
-    expect(audio.playCalls.at(-1)).toContain('/tracks/2/stream');
+    expect(be.last?.id).toBe('2');
     expect(engine.getState().status).toBe('playing');
   });
 
   it('se detiene al final de la cola sin repetición', () => {
     engine.playQueue(tracks, 4);
-    audio.finish();
+    be.ev.ended();
     expect(currentId()).toBe('5');
     expect(engine.getState().status).toBe('paused');
-    expect(audio.playCalls).toHaveLength(1);
+    expect(be.loaded).toHaveLength(1);
   });
 
   it('repetir todo vuelve a la primera; repetir una repite la misma', () => {
     engine.playQueue(tracks, 4);
     engine.cycleRepeat(); // all
-    audio.finish();
+    be.ev.ended();
     expect(currentId()).toBe('1');
     engine.cycleRepeat(); // one
-    audio.currentTime = 50;
-    audio.finish();
+    be.time = 50;
+    be.ev.ended();
     expect(currentId()).toBe('1');
-    expect(audio.currentTime).toBe(0);
+    expect(be.time).toBe(0);
   });
 
   it('anterior reinicia la canción si lleva más de 3 s', () => {
     engine.playQueue(tracks, 2);
-    audio.currentTime = 10;
+    be.time = 10;
     engine.previous();
     expect(currentId()).toBe('3');
-    expect(audio.currentTime).toBe(0);
+    expect(be.time).toBe(0);
     engine.previous();
     expect(currentId()).toBe('2');
   });
 
-  it('aleatorio mantiene la canción actual delante y restaura el orden al desactivarlo', () => {
+  it('aleatorio mantiene la actual delante y restaura el orden al desactivarlo', () => {
     engine.playQueue(tracks, 2);
     engine.setShuffle(true);
     const s = engine.getState();
@@ -141,26 +130,39 @@ describe('PlayerEngine', () => {
     expect(currentId()).toBe('3');
   });
 
-  it('reintenta una vez si el audio falla y luego salta a la siguiente', () => {
+  it('un vídeo no disponible fuera de YouTube se salta y avisa', () => {
     engine.playQueue(tracks, 0);
-    audio.fail();
-    expect(currentId()).toBe('1');
-    expect(audio.src).toContain('r=1');
-    audio.fail();
+    be.ev.error('unavailable');
     expect(currentId()).toBe('2');
     expect(engine.getState().notice?.text).toContain('T1');
   });
 
-  it('deja de saltar tras varios errores seguidos', () => {
-    audio.broken = true;
+  it('un fallo genérico se reintenta una vez antes de saltar', () => {
     engine.playQueue(tracks, 0);
-    for (let i = 0; i < 6; i++) audio.fail();
+    be.ev.error('failed');
+    expect(currentId()).toBe('1');
+    expect(be.loaded).toHaveLength(2);
+    be.ev.error('failed');
+    expect(currentId()).toBe('2');
+  });
+
+  it('deja de saltar tras varios errores seguidos', () => {
+    engine.playQueue(tracks, 0);
+    for (let i = 0; i < 6; i++) be.ev.error('unavailable');
     expect(engine.getState().status).toBe('paused');
   });
 
-  it('pausar desde fuera (pantalla de bloqueo) no salta de canción', () => {
+  it('si el navegador bloquea el arranque, queda en pausa y pide tocar el vídeo', () => {
+    be.start = () => {}; // el vídeo nunca empieza
+    engine.playQueue(tracks, 0);
+    be.ev.blocked();
+    expect(engine.getState().status).toBe('paused');
+    expect(engine.getState().notice?.text).toMatch(/Toca el vídeo/);
+  });
+
+  it('pausar desde fuera no salta de canción', () => {
     engine.playQueue(tracks, 1);
-    audio.pause();
+    be.pause();
     expect(engine.getState().status).toBe('paused');
     expect(currentId()).toBe('2');
   });
@@ -175,19 +177,19 @@ describe('PlayerEngine', () => {
     expect(currentId()).toBe('1');
   });
 
-  it('restaura cola, canción y posición al recargar, en pausa y sin cargar audio', () => {
+  it('restaura cola y posición al recargar, preparada pero sin sonar', () => {
     engine.playQueue(tracks, 3);
-    audio.currentTime = 42;
-    audio.pause(); // fuerza guardado
-    const audio2 = new FakeAudio();
-    const restored = new PlayerEngine(audio2 as unknown as HTMLAudioElement, storage);
+    be.time = 42;
+    be.ev.time();
+    be.pause(); // fuerza guardado
+    const be2 = new FakeBackend();
+    const restored = new PlayerEngine(be2, storage);
     const s = restored.getState();
     expect(s.queue.map((t) => t.id)).toEqual(['1', '2', '3', '4', '5']);
     expect(s.queue[s.index].id).toBe('4');
     expect(s.status).toBe('paused');
-    expect(audio2.src).toBe('');
-    expect(restored.getProgress().position).toBe(42);
+    expect(be2.last).toEqual({ id: '4', autoplay: false, start: 42 });
     restored.play();
-    expect(audio2.src).toContain('/tracks/4/stream');
+    expect(restored.getState().status).toBe('playing');
   });
 });

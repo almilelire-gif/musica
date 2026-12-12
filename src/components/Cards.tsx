@@ -25,7 +25,7 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
       <Artwork art={playlist.artwork} size="medium" />
       <span className="card__title">{playlist.name}</span>
       <span className="card__sub">
-        {playlist.isAlbum ? 'Álbum' : 'Playlist'} · {playlist.owner.name}
+        Playlist · {playlist.owner.name}
       </span>
     </Link>
   );

@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react';
 import { library } from '../library/store';
 import { PlayerEngine, type PlayerState, type Progress } from './engine';
+import { YouTubeBackend } from './youtube';
 
-export const player = new PlayerEngine();
+export const backend = new YouTubeBackend();
+export const player = new PlayerEngine(backend);
 
 // Cada canción que empieza a sonar pasa a "Escuchado recientemente".
 player.onTrackStart((t) => library.addRecent(t));
@@ -11,7 +13,7 @@ export function usePlayer(): PlayerState {
   return useSyncExternalStore(player.subscribe, player.getState, player.getState);
 }
 
-/** Posición/duración: se actualiza varias veces por segundo, por eso va aparte. */
+/** Posición/duración: cambia varias veces por segundo, por eso va aparte. */
 export function useProgress(): Progress {
   return useSyncExternalStore(player.subscribeProgress, player.getProgress, player.getProgress);
 }

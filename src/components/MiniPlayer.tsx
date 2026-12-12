@@ -1,9 +1,23 @@
 import { player, useCurrentTrack, usePlayer } from '../player/usePlayer';
 import { useIsLiked, library } from '../library/store';
 import { Artwork } from './Artwork';
-import { IconHeart, IconNext, IconPause, IconPlay } from './Icons';
+import { IconChevronDown, IconHeart, IconNext, IconPause, IconPlay } from './Icons';
 import { ProgressLine } from './SeekBar';
-import { ui } from './ui';
+import { ui, useUi } from './ui';
+
+/** Hueco donde se coloca el vídeo de YouTube en el mini-reproductor (ver VideoStage). */
+export function DockVideoSlot() {
+  const track = useCurrentTrack();
+  const { dockCollapsed } = useUi();
+  if (!track || dockCollapsed) return null;
+  return (
+    <div className="dock-video-slot">
+      <button className="dock-video-slot__hide icon-btn" onClick={() => ui.setDockCollapsed(true)} aria-label="Ocultar vídeo (pausa la música)">
+        <IconChevronDown size={22} />
+      </button>
+    </div>
+  );
+}
 
 export function MiniPlayer() {
   const track = useCurrentTrack();
@@ -24,7 +38,14 @@ export function MiniPlayer() {
       <button className={`icon-btn ${liked ? 'is-active' : ''}`} onClick={() => library.toggleLike(track)} aria-label={liked ? 'Quitar de favoritos' : 'Añadir a favoritos'} aria-pressed={liked}>
         <IconHeart size={22} filled={liked} />
       </button>
-      <button className="icon-btn mini__play" onClick={() => player.toggle()} aria-label={playing ? 'Pausar' : 'Reproducir'}>
+      <button
+        className="icon-btn mini__play"
+        onClick={() => {
+          if (!playing) ui.setDockCollapsed(false);
+          player.toggle();
+        }}
+        aria-label={playing ? 'Pausar' : 'Reproducir'}
+      >
         {status === 'loading' ? <span className="spinner spinner--sm" aria-hidden="true" /> : playing ? <IconPause size={24} /> : <IconPlay size={24} />}
       </button>
       <button className="icon-btn mini__next" onClick={() => player.next()} aria-label="Siguiente">

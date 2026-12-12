@@ -1,12 +1,10 @@
-// Modelo de datos propio de la app. Ninguna pantalla depende del formato de Audius:
-// si mañana se añade otra fuente (Jamendo, servidor propio...), solo cambia el adaptador.
+// Modelo de datos propio de la app. Las pantallas no dependen del formato de YouTube:
+// solo el adaptador (api/youtube.ts) lo conoce.
 
 export interface Artwork {
-  small?: string; // ~150px
-  medium?: string; // ~480px
-  large?: string; // ~1000px
-  /** Servidores alternativos que sirven la misma imagen si el principal falla. */
-  mirrors: string[];
+  small?: string;
+  medium?: string;
+  large?: string;
 }
 
 export interface ArtistRef {
@@ -15,21 +13,20 @@ export interface ArtistRef {
 }
 
 export interface Track {
+  /** Id del vídeo de YouTube. */
   id: string;
   title: string;
   artist: ArtistRef;
   artwork: Artwork;
   /** Duración en segundos. */
   duration: number;
-  genre?: string;
-  /** Enlace a la canción en la plataforma de origen (atribución). */
+  /** Enlace al vídeo en YouTube. */
   permalink?: string;
 }
 
 export interface Playlist {
   id: string;
   name: string;
-  isAlbum: boolean;
   description?: string;
   artwork: Artwork;
   owner: ArtistRef;
@@ -38,16 +35,15 @@ export interface Playlist {
 }
 
 export interface Artist {
+  /** Id del canal de YouTube. */
   id: string;
   name: string;
-  handle: string;
   avatar: Artwork;
-  cover?: string;
-  bio?: string;
-  followers: number;
-  trackCount: number;
-  verified: boolean;
+  banner?: string;
+  description?: string;
+  subscribers?: number;
+  videoCount: number;
+  /** Lista de reproducción con todos los vídeos subidos por el canal. */
+  uploadsId?: string;
   permalink?: string;
 }
-
-export type TrendingTime = 'week' | 'month' | 'year' | 'allTime';

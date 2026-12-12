@@ -4,23 +4,9 @@ import { IconMusic, IconUser } from './Icons';
 
 type Size = 'small' | 'medium' | 'large';
 
-function pick(art: Art, size: Size): string | undefined {
-  if (size === 'small') return art.small ?? art.medium ?? art.large;
-  if (size === 'medium') return art.medium ?? art.large ?? art.small;
-  return art.large ?? art.medium ?? art.small;
-}
-
-/** Sustituye el servidor de la URL por uno de los espejos. */
-function withMirror(url: string, mirror: string): string {
-  try {
-    const u = new URL(url);
-    const m = new URL(mirror);
-    u.protocol = m.protocol;
-    u.host = m.host;
-    return u.toString();
-  } catch {
-    return url;
-  }
+function candidates(art: Art, size: Size): string[] {
+  const order = size === 'small' ? [art.small, art.medium, art.large] : size === 'medium' ? [art.medium, art.large, art.small] : [art.large, art.medium, art.small];
+  return [...new Set(order.filter((u): u is string => !!u))];
 }
 
 interface Props {
@@ -32,13 +18,13 @@ interface Props {
   eager?: boolean;
 }
 
-/** Imagen con reintento automático en los servidores espejo de Audius. */
+/** Imagen con alternativas: si una resolución falla, prueba la siguiente. */
 export function Artwork({ art, size = 'medium', alt = '', round, className = '', eager }: Props) {
-  const base = pick(art, size);
+  const list = candidates(art, size);
   const [attempt, setAttempt] = useState(0);
-  useEffect(() => setAttempt(0), [base]);
-
-  const src = !base ? undefined : attempt === 0 ? base : art.mirrors[attempt - 1] ? withMirror(base, art.mirrors[attempt - 1]) : undefined;
+  const key = list.join('|');
+  useEffect(() => setAttempt(0), [key]);
+  const src = list[attempt];
   const cls = `artwork ${round ? 'artwork--round' : ''} ${className}`;
 
   if (!src) {
@@ -48,15 +34,5 @@ export function Artwork({ art, size = 'medium', alt = '', round, className = '',
       </div>
     );
   }
-  return (
-    <img
-      className={cls}
-      src={src}
-      alt={alt}
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
-      draggable={false}
-      onError={() => setAttempt((a) => a + 1)}
-    />
-  );
+  return <img className={cls} src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false} referrerPolicy="no-referrer" onError={() => setAttempt((a) => a + 1)} />;
 }

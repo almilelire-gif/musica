@@ -1383,3 +1383,175 @@ img {
     bottom: calc(var(--mini-h) + 28px);
   }
 }
+
+/* ======================================================================
+   Reproductor de YouTube
+   El iframe vive en .yt-stage (fuera de React, para no recargarse) y se
+   coloca encima del hueco que toque. YouTube exige que se vea (≥ 200×200 px).
+   ====================================================================== */
+
+:root {
+  --dock-video-h: 200px;
+  /* Ancho del vídeo a pantalla completa: cabe en pantalla y no ocupa más del 42 % del alto. */
+  --fv-w: min(calc(100vw - 24px), 760px, calc(42dvh * 16 / 9));
+  /* Alto del vídeo: 16:9, pero nunca menos de 200 px (mínimo de YouTube). */
+  --fv-h: max(200px, calc(var(--fv-w) * 9 / 16));
+}
+
+.yt-stage {
+  position: fixed;
+  z-index: 21;
+  overflow: hidden;
+  background: #000;
+  border-radius: var(--radius);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+
+.yt-stage__player,
+.yt-stage iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Oculto: fuera de la pantalla pero renderizado, para que el reproductor siga listo. */
+.yt-stage--hidden {
+  left: -10000px;
+  top: 0;
+  width: 320px;
+  height: 200px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.yt-stage--dock {
+  left: calc(var(--safe-left) + 8px);
+  right: calc(var(--safe-right) + 8px);
+  bottom: calc(var(--tab-h) + var(--mini-h) + var(--safe-bottom) + 8px);
+  height: var(--dock-video-h);
+}
+
+.yt-stage--full {
+  z-index: 45;
+  top: calc(var(--safe-top) + 60px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max(200px, var(--fv-w));
+  height: var(--fv-h);
+  border-radius: 12px;
+}
+
+/* Hueco que reserva el sitio del vídeo dentro del mini-reproductor. */
+.dock-video-slot {
+  position: relative;
+  height: calc(var(--dock-video-h) + 8px);
+  pointer-events: none;
+}
+
+.dock-video-slot__hide {
+  position: absolute;
+  top: -40px;
+  right: 8px;
+  z-index: 22;
+  pointer-events: auto;
+  background: rgba(23, 23, 27, 0.85);
+  color: var(--text);
+}
+
+body.has-dock-video .main {
+  padding-bottom: calc(var(--mini-h) + var(--tab-h) + var(--dock-video-h) + var(--safe-bottom) + 40px);
+}
+
+body.has-dock-video .toast-region {
+  bottom: calc(var(--mini-h) + var(--tab-h) + var(--dock-video-h) + var(--safe-bottom) + 24px);
+}
+
+.full-video-slot {
+  flex: none;
+  width: max(200px, var(--fv-w));
+  height: var(--fv-h);
+  margin: 8px 0 0;
+  /* Centrado real aunque sea algo más ancho que el contenido (pantallas de 390 px). */
+  align-self: center;
+}
+
+.fullplayer__head {
+  height: 48px;
+}
+
+.now {
+  justify-content: flex-start;
+  padding-top: 20px;
+}
+
+@media (min-width: 900px) {
+  .yt-stage--dock {
+    left: auto;
+    right: 24px;
+    bottom: calc(var(--mini-h) + 28px);
+    width: 356px;
+    height: var(--dock-video-h);
+  }
+  .dock-video-slot {
+    height: 0;
+  }
+  .dock-video-slot__hide {
+    top: calc(-1 * var(--dock-video-h) - 20px);
+    right: 32px;
+  }
+  body.has-dock-video .main {
+    padding-bottom: calc(var(--mini-h) + var(--dock-video-h) + 60px);
+  }
+  body.has-dock-video .toast-region {
+    bottom: calc(var(--mini-h) + 28px);
+    right: 400px;
+  }
+}
+
+/* ---------- Varios ---------- */
+
+.chip.is-active {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.searchbox__go {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  margin-right: 4px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #160904;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.search-tabs {
+  margin-top: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.more-link {
+  display: inline-block;
+  margin-top: 10px;
+}
+
+.setup {
+  max-width: 560px;
+  color: var(--text-2);
+}
+
+.setup code {
+  color: var(--text);
+  background: var(--surface-2);
+  padding: 1px 6px;
+  border-radius: 4px;
+}

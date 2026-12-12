@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
-import { audius } from '../api/audius';
-import { useQuery } from '../api/useQuery';
+import { youtube } from '../api/youtube';
+import { HOUR, useQuery } from '../api/useQuery';
 import { Artwork } from '../components/Artwork';
 import { formatTotal, plural } from '../components/format';
 import { IconHeart, IconPause, IconPlay, IconShuffle } from '../components/Icons';
@@ -12,8 +12,8 @@ import { BackButton } from './PageHeader';
 
 export function PlaylistScreen() {
   const { id = '' } = useParams();
-  const info = useQuery(`playlist:${id}`, (s) => audius.playlist(id, s));
-  const tracks = useQuery(`playlist-tracks:${id}`, (s) => audius.playlistTracks(id, s));
+  const info = useQuery(`playlist:${id}`, (s) => youtube.playlist(id, s), { persistMs: 6 * HOUR });
+  const tracks = useQuery(`playlist-tracks:${id}`, (s) => youtube.playlistTracks(id, 150, s), { persistMs: 6 * HOUR });
   const lib = useLibrary();
   const { queue, index, status } = usePlayer();
 
@@ -24,8 +24,7 @@ export function PlaylistScreen() {
   const list = tracks.data ?? [];
   const saved = lib.savedPlaylists.some((x) => x.id === p.id);
   const total = list.reduce((acc, t) => acc + t.duration, 0);
-  // ¿La cola actual viene de esta playlist?
-  const isThisPlaying = list.length > 0 && queue[index] && list.some((t) => t.id === queue[index].id) && (status === 'playing' || status === 'loading');
+  const isThisPlaying = list.length > 0 && !!queue[index] && list.some((t) => t.id === queue[index].id) && (status === 'playing' || status === 'loading');
 
   return (
     <div className="page">
@@ -33,23 +32,19 @@ export function PlaylistScreen() {
       <header className="hero">
         <Artwork art={p.artwork} size="large" className="hero__art" eager />
         <div className="hero__text">
-          <span className="hero__kind">{p.isAlbum ? 'Álbum' : 'Playlist'}</span>
+          <span className="hero__kind">Playlist</span>
           <h1 className="hero__title">{p.name}</h1>
           <Link className="hero__owner" to={`/artist/${p.owner.id}`}>{p.owner.name}</Link>
           <span className="hero__meta">
-            {plural(list.length || p.trackCount, 'canción', 'canciones')}{total ? ` · ${formatTotal(total)}` : ''}
+            {plural(list.length || p.trackCount, 'canción', 'canciones')}
+            {total ? ` · ${formatTotal(total)}` : ''}
           </span>
         </div>
       </header>
       {p.description && <p className="hero__desc">{p.description}</p>}
 
       <div className="actions">
-        <button
-          className="play-btn"
-          disabled={!list.length}
-          onClick={() => (isThisPlaying ? player.pause() : player.playQueue(list, 0, { shuffle: false }))}
-          aria-label={isThisPlaying ? 'Pausar' : 'Reproducir playlist'}
-        >
+        <button className="play-btn" disabled={!list.length} onClick={() => (isThisPlaying ? player.pause() : player.playQueue(list, 0, { shuffle: false }))} aria-label={isThisPlaying ? 'Pausar' : 'Reproducir playlist'}>
           {isThisPlaying ? <IconPause size={26} /> : <IconPlay size={26} />}
         </button>
         <button className="icon-btn" disabled={!list.length} onClick={() => player.playQueue(list, 0, { shuffle: true })} aria-label="Reproducir en aleatorio">
@@ -65,11 +60,11 @@ export function PlaylistScreen() {
       ) : !tracks.data ? (
         <SkeletonRows />
       ) : list.length === 0 ? (
-        <EmptyState title="Esta playlist no tiene canciones disponibles." />
+        <EmptyState title="Esta playlist no tiene canciones que se puedan reproducir aquí." />
       ) : (
         <div className="list">
           {list.map((t, i) => (
-            <TrackRow key={`${t.id}-${i}`} track={t} index={i} numbered={p.isAlbum} onPlay={() => player.playQueue(list, i, { shuffle: false })} />
+            <TrackRow key={`${t.id}-${i}`} track={t} onPlay={() => player.playQueue(list, i, { shuffle: false })} />
           ))}
         </div>
       )}

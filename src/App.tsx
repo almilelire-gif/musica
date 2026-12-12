@@ -2,7 +2,11 @@ import { useEffect, useRef } from 'react';
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { FullPlayer } from './components/FullPlayer';
 import { IconHome, IconLibrary, IconSearch } from './components/Icons';
-import { MiniPlayer } from './components/MiniPlayer';
+import { DockVideoSlot, MiniPlayer } from './components/MiniPlayer';
+import { VideoStage } from './components/VideoStage';
+import { hasApiKey } from './api/youtube';
+import { Setup } from './screens/Setup';
+import { TopScreen } from './screens/Top';
 import { Toast } from './components/Toast';
 import { TrackMenu } from './components/TrackMenu';
 import { ArtistScreen } from './screens/Artist';
@@ -56,8 +60,9 @@ function Shell() {
       <main className="main" ref={mainRef}>
         <ScrollReset target={mainRef} />
         <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/search" element={<Search />} />
+          <Route path="/" element={hasApiKey ? <Home /> : <Setup />} />
+          <Route path="/search" element={hasApiKey ? <Search /> : <Setup />} />
+          <Route path="/top/:region" element={<TopScreen />} />
           <Route path="/library" element={<LibraryScreen />} />
           <Route path="/liked" element={<LikedScreen />} />
           <Route path="/playlist/:id" element={<PlaylistScreen />} />
@@ -67,9 +72,11 @@ function Shell() {
         </Routes>
       </main>
       <div className="dock">
+        <DockVideoSlot />
         <MiniPlayer />
         <Nav className="tabbar" />
       </div>
+      <VideoStage />
       <FullPlayer />
       <TrackMenu />
       <Toast />

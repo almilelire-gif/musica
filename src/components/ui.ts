@@ -1,4 +1,4 @@
-// Estado global mínimo de la interfaz: reproductor a pantalla completa y menú de acciones.
+// Estado global mínimo de la interfaz.
 import { useSyncExternalStore } from 'react';
 import type { Track } from '../api/types';
 
@@ -6,9 +6,11 @@ interface UiState {
   playerOpen: boolean;
   playerTab: 'now' | 'queue';
   menuTrack: Track | null;
+  /** Vídeo del mini-reproductor recogido (YouTube exige que se vea mientras suena, así que se pausa). */
+  dockCollapsed: boolean;
 }
 
-let state: UiState = { playerOpen: false, playerTab: 'now', menuTrack: null };
+let state: UiState = { playerOpen: false, playerTab: 'now', menuTrack: null, dockCollapsed: false };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<UiState>) => {
   state = { ...state, ...patch };
@@ -21,6 +23,8 @@ export const ui = {
   setPlayerTab: (tab: UiState['playerTab']) => set({ playerTab: tab }),
   openTrackMenu: (t: Track) => set({ menuTrack: t }),
   closeTrackMenu: () => set({ menuTrack: null }),
+  setDockCollapsed: (v: boolean) => set({ dockCollapsed: v }),
+  get: () => state,
 };
 
 export function useUi(): UiState {

@@ -1,44 +1,43 @@
-# Audio en segundo plano en iPhone: qué esperar y cómo probarlo
+# iPhone: qué esperar y cómo probarlo
 
 ## Resumen sincero
 
-En iPhone, una web **puede** seguir sonando con la pantalla bloqueada y mostrar los controles en la pantalla de bloqueo. Pero **Apple no lo garantiza** para webs como lo hace para apps nativas, y cada versión de iOS se comporta un poco distinto. La app está programada para evitar los fallos conocidos; lo que falta es probarla en tu iPhone.
+La música suena con el **reproductor oficial de YouTube** incrustado en la app. Las reglas de YouTube para apps de terceros obligan a que el vídeo esté **visible** mientras suena (como mínimo 200×200 px) y no permiten separar el audio del vídeo.
 
-## Qué hace la app para que funcione en iOS
+Consecuencia en iPhone: **la música se para al bloquear la pantalla o al cambiar de app.** Escuchar en segundo plano es una función de YouTube Premium y solo funciona en la app oficial de YouTube / YouTube Music. Ninguna web legal puede saltárselo.
 
-| Problema conocido de iOS | Qué hace la app |
+En ordenador (Chrome, Safari, Firefox, Edge) se puede cambiar de pestaña o minimizar la ventana y la música sigue sonando, y las teclas multimedia del teclado funcionan.
+
+## Qué funciona en iPhone
+
+- Escuchar con la app abierta y la pantalla encendida, con el vídeo en la parte de abajo o a pantalla completa.
+- Cola, aleatorio, repetir y paso automático a la siguiente canción.
+- Instalarla en la pantalla de inicio (Safari → Compartir → «Añadir a pantalla de inicio»).
+- Al volver a abrirla, recupera la cola y el punto donde ibas, en pausa.
+
+## Qué no funciona (y por qué)
+
+| Qué | Por qué |
 |---|---|
-| iOS suspende la Web Audio API (`AudioContext`) en segundo plano | No la usa: solo un elemento `<audio>` normal |
-| Si se crean varios reproductores, iOS puede cortar la sesión | Un único `<audio>` para toda la sesión; cambiar de canción solo cambia su `src` |
-| Con la pantalla bloqueada, si la siguiente canción tarda en arrancar, iOS cierra la sesión de audio | La siguiente canción se lanza en el mismo instante en que termina la anterior, sin esperar a ninguna petición |
-| iOS ignora los botones de Media Session registrados demasiado pronto | Se registran cada vez que empieza a sonar |
-| La pantalla de bloqueo muestra "±10 s" en vez de anterior/siguiente | No se registran los botones de ±10 s |
-| `play()` sin un toque del usuario se bloquea | Al reabrir la app, la cola se recupera en pausa y espera a que pulses play |
-| El interruptor de silencio corta el audio web | Declara la sesión como reproducción multimedia (`navigator.audioSession`, iOS 17+) |
-| Pasar el audio por un service worker rompe la reproducción | El service worker solo guarda la propia app, nunca el audio |
+| Seguir sonando con la pantalla bloqueada o en otra app | iOS pausa el vídeo de YouTube; solo Premium en la app oficial lo permite |
+| Ocultar el vídeo y seguir escuchando | Las reglas de YouTube exigen que el vídeo se vea. Si lo ocultas, la app pausa |
+| Quitar los anuncios | YouTube puede poner anuncios en el reproductor; bloquearlos va contra sus condiciones |
+| Algunas canciones | Si la discográfica no permite incrustar el vídeo, la app la salta y avisa |
+| A veces, el primer play | Si Safari bloquea el arranque automático, la app te pide que toques el vídeo |
 
-## Limitaciones que no se pueden evitar desde una web
+## Truco para que no se apague la pantalla
 
-- **Pausa larga con la pantalla bloqueada:** si pausas desde la pantalla de bloqueo y pasan varios minutos, iOS puede "olvidar" la app; el botón de play deja de responder hasta que la vuelves a abrir.
-- **Safari puede cerrar la pestaña** si el iPhone se queda sin memoria (muchas apps abiertas). Al volver, la cola se recupera, pero en pausa.
-- **El volumen** solo se cambia con los botones del iPhone (iOS no deja cambiarlo desde una web).
-- **Sin descarga para escuchar sin conexión** (de momento): hace falta internet.
-- **Llamadas y Siri** pausan la música; al terminar hay que darle a play.
+**Ajustes → Pantalla y brillo → Bloqueo automático → Nunca** mientras escuchas (y vuelve a ponerlo después), o usa el iPhone enchufado.
 
-## Cómo probarla (y qué contarme)
+## Cómo probarla
 
-Prueba en **Safari normal** y, por separado, **instalada en la pantalla de inicio**. A veces se comportan distinto.
+1. Abre la web en Safari, toca una canción y comprueba que suena y se ve el vídeo.
+2. Deja que termine (o arrastra la barra casi hasta el final). ¿Empieza sola la siguiente?
+3. Prueba a buscar un artista y a abrir un género.
+4. Instálala en la pantalla de inicio y repite.
 
-1. Abre la app, toca una canción de «Tendencias» y comprueba que suena.
-2. **Bloquea la pantalla.** ¿Sigue sonando? ¿Ves título, artista y carátula en la pantalla de bloqueo?
-3. Desde la pantalla de bloqueo: **pausa, play, siguiente y anterior**. ¿Responden todos? ¿Aparecen anterior/siguiente o "±10 s"?
-4. Con la pantalla bloqueada, **deja que termine una canción**. ¿Empieza sola la siguiente? Repite con 2 o 3 canciones seguidas. Truco para no esperar: antes de bloquear, arrastra la barra de progreso casi hasta el final.
-5. Cambia a otra app (WhatsApp, por ejemplo) mientras suena. ¿Sigue sonando?
-6. Pausa desde la pantalla de bloqueo, espera **1 minuto** y dale a play. Luego prueba con **5 minutos**.
-7. Pon el **interruptor de silencio** y comprueba si sigue sonando.
+Si algo falla, dime la **versión de iOS** (Ajustes → General → Información) y qué paso falla.
 
-Cuéntame la **versión de iOS** (Ajustes → General → Información) y qué pasos fallan, y si falla en Safari, instalada o en las dos. Con eso ajusto la siguiente fase.
+## Si necesitas que suene con la pantalla bloqueada
 
-## Si falla el paso a la siguiente canción con la pantalla bloqueada
-
-Es el punto más frágil en iOS. Hay un plan B ya pensado: dejar el `<audio>` en bucle y detectar el salto al principio para cambiar de canción, con lo que la sesión de audio nunca "termina". Solo lo añadiré si tu prueba demuestra que hace falta, porque tiene efectos secundarios (se oye un instante del principio de la canción anterior).
+Las opciones legales son la app oficial de **YouTube Music** con Premium o **Spotify**, cuya versión gratuita en móvil permite buscar y reproducir cualquier canción (con anuncios) y suena en segundo plano.

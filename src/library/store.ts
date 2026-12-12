@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import type { Artist, Playlist, Track } from '../api/types';
 
-const KEY = 'musica.library.v1';
+const KEY = 'musica.library.v2';
 const MAX_RECENTS = 50;
 
 export interface LibraryData {

@@ -56,7 +56,7 @@ export function TrackMenu() {
         </button>
         {track.permalink && (
           <a className="sheet__item" href={track.permalink} target="_blank" rel="noreferrer" onClick={close}>
-            <IconExternal size={22} /> Abrir en Audius
+            <IconExternal size={22} /> Abrir en YouTube
           </a>
         )}
         <button className="sheet__cancel" onClick={close}>

@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
-import { audius, GENRES } from '../api/audius';
-import { useQuery } from '../api/useQuery';
-import { PlaylistCard, Section, Shelf, TrackCard } from '../components/Cards';
-import { ErrorState, SkeletonRows, SkeletonShelf } from '../components/States';
-import { TrackRow } from '../components/TrackRow';
+import { GENRES, REGIONS, youtube } from '../api/youtube';
+import { HOUR, useQuery } from '../api/useQuery';
+import { Section, Shelf, TrackCard } from '../components/Cards';
+import { ErrorState, SkeletonShelf } from '../components/States';
 import { useLibrary } from '../library/store';
 import { player } from '../player/usePlayer';
+import { setRegion, useRegion } from '../settings';
+import { GENRE_COLORS } from './Search';
 
 function greeting() {
   const h = new Date().getHours();
@@ -15,21 +16,42 @@ function greeting() {
   return 'Buenas noches';
 }
 
+const regionLabel = (id: string) => REGIONS.find((r) => r.id === id)?.label ?? id;
+
+/** Estantería con lo más visto de un país (1 unidad de cupo; se guarda 3 h). */
+function ChartShelf({ region, title }: { region: string; title: string }) {
+  const chart = useQuery(`chart:${region}`, (s) => youtube.chart(region, s), { persistMs: 3 * HOUR });
+  return (
+    <Section title={title} action={<Link className="link-btn" to={`/top/${region}`}>Ver todo</Link>}>
+      {chart.error ? (
+        <ErrorState error={chart.error} onRetry={chart.reload} />
+      ) : !chart.data ? (
+        <SkeletonShelf />
+      ) : (
+        <Shelf>
+          {chart.data.slice(0, 20).map((t, i) => (
+            <TrackCard key={t.id} track={t} onPlay={() => player.playQueue(chart.data!, i, { shuffle: false })} />
+          ))}
+        </Shelf>
+      )}
+    </Section>
+  );
+}
+
 export function Home() {
-  const trending = useQuery('trending:week', (s) => audius.trendingTracks({ time: 'week', limit: 30 }, s));
-  const playlists = useQuery('playlists:trending:week', (s) => audius.trendingPlaylists({ time: 'week', limit: 20 }, s));
-  const underground = useQuery('underground', (s) => audius.undergroundTracks(20, s));
+  const region = useRegion();
   const { recents } = useLibrary();
+  const others = ['PR', 'MX', 'CO', 'US', 'AR'].filter((r) => r !== region).slice(0, 2);
 
   return (
     <div className="page">
       <h1 className="page__title">{greeting()}</h1>
 
-      <div className="chips" role="list" aria-label="Géneros">
-        {GENRES.slice(0, 10).map((g) => (
-          <Link role="listitem" key={g.id} to={`/genre/${encodeURIComponent(g.id)}`} className="chip">
-            {g.label}
-          </Link>
+      <div className="chips" role="radiogroup" aria-label="País">
+        {REGIONS.map((r) => (
+          <button key={r.id} role="radio" aria-checked={r.id === region} className={`chip ${r.id === region ? 'is-active' : ''}`} onClick={() => setRegion(r.id)}>
+            {r.label}
+          </button>
         ))}
       </div>
 
@@ -37,61 +59,30 @@ export function Home() {
         <Section title="Escuchado recientemente">
           <Shelf>
             {recents.slice(0, 12).map((t, i) => (
-              <TrackCard key={t.id} track={t} onPlay={() => player.playQueue(recents, i)} />
+              <TrackCard key={t.id} track={t} onPlay={() => player.playQueue(recents, i, { shuffle: false })} />
             ))}
           </Shelf>
         </Section>
       )}
 
-      <Section title="Tendencias de la semana">
-        {trending.error ? (
-          <ErrorState error={trending.error} onRetry={trending.reload} />
-        ) : !trending.data ? (
-          <SkeletonShelf />
-        ) : (
-          <Shelf>
-            {trending.data.map((t, i) => (
-              <TrackCard key={t.id} track={t} onPlay={() => player.playQueue(trending.data!, i)} />
-            ))}
-          </Shelf>
-        )}
+      <ChartShelf region={region} title={`Lo más escuchado en ${regionLabel(region)}`} />
+
+      <Section title="Géneros">
+        <div className="genre-grid">
+          {GENRES.slice(0, 8).map((g, i) => (
+            <Link key={g.id} to={`/genre/${g.id}`} className="genre-tile" style={{ background: GENRE_COLORS[i % GENRE_COLORS.length] }}>
+              {g.label}
+            </Link>
+          ))}
+        </div>
+        <Link to="/search" className="link-btn more-link">Todos los géneros</Link>
       </Section>
 
-      <Section title="Playlists populares">
-        {playlists.error ? (
-          <ErrorState error={playlists.error} onRetry={playlists.reload} />
-        ) : !playlists.data ? (
-          <SkeletonShelf />
-        ) : (
-          <Shelf>
-            {playlists.data.map((p) => (
-              <PlaylistCard key={p.id} playlist={p} />
-            ))}
-          </Shelf>
-        )}
-      </Section>
+      {others.map((r) => (
+        <ChartShelf key={r} region={r} title={`Lo más escuchado en ${regionLabel(r)}`} />
+      ))}
 
-      <Section title="Descubrimientos underground">
-        {underground.error ? (
-          <ErrorState error={underground.error} onRetry={underground.reload} />
-        ) : !underground.data ? (
-          <SkeletonRows count={5} />
-        ) : (
-          <div className="list">
-            {underground.data.slice(0, 10).map((t, i) => (
-              <TrackRow key={t.id} track={t} onPlay={() => player.playQueue(underground.data!, i)} />
-            ))}
-          </div>
-        )}
-      </Section>
-
-      <p className="credit">
-        Música de artistas independientes vía{' '}
-        <a href="https://audius.co" target="_blank" rel="noreferrer">
-          Audius
-        </a>
-        .
-      </p>
+      <p className="credit">Música y vídeos de YouTube. Musica no aloja ningún archivo.</p>
     </div>
   );
 }

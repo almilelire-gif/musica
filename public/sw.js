@@ -1,8 +1,8 @@
 // Service worker mínimo: cachea SOLO los archivos de la propia app.
-// No intercepta peticiones a otros dominios (API de Audius, audio, carátulas):
+// No intercepta peticiones a otros dominios (API y reproductor de YouTube, miniaturas):
 // en iOS, pasar el audio por un service worker rompe las peticiones por rangos y la reproducción.
 
-const CACHE = 'musica-shell-v1';
+const CACHE = 'musica-shell-v2';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
