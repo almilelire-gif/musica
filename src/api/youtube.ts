@@ -193,6 +193,7 @@ export function toTrack(v: Json): Track | null {
     permalink: `https://www.youtube.com/watch?v=${v.id}`,
     channel: decodeEntities(v.snippet.channelTitle ?? '') || undefined,
     views: v.statistics?.viewCount ? Number(v.statistics.viewCount) : undefined,
+    published: v.snippet.publishedAt || undefined,
   };
 }
 
@@ -357,6 +358,12 @@ export const youtube = {
     } while (pageToken && ids.length < max);
     const tracks = (await videosByIds(ids.slice(0, max), signal)).filter(isSong);
     return opts.dedupe ? dedupeTracks(tracks) : tracks;
+  },
+
+  /** Lo último que ha subido un canal (una versión de cada canción). ~2 unidades. */
+  uploads: async (channelId: string, max = 50, signal?: AbortSignal): Promise<Track[]> => {
+    if (!/^UC[\w-]+$/.test(channelId)) return [];
+    return youtube.playlistTracks(`UU${channelId.slice(2)}`, max, signal, { dedupe: true });
   },
 
   artist: async (id: string, signal?: AbortSignal): Promise<Artist> => {

@@ -26,6 +26,8 @@ export interface Track {
   channel?: string;
   /** Reproducciones en YouTube. */
   views?: number;
+  /** Fecha de publicación (ISO). */
+  published?: string;
 }
 
 export interface Playlist {

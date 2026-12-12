@@ -27,7 +27,7 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const thumbs = (id) => ({ default: { url: `https://i.ytimg.com/vi/${id}/default.jpg` }, medium: { url: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` }, high: { url: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` } });
 const video = (id, n, extra = {}) => ({
   id,
-  snippet: { title: `Artista ${n} - Canción ${n} (Video Oficial)`, channelTitle: `Artista ${n}`, channelId: `UC${n}`, thumbnails: thumbs(id), liveBroadcastContent: 'none' },
+  snippet: { title: `Artista ${n} - Canción ${n} (Video Oficial)`, channelTitle: `Artista ${n}`, channelId: `UC${n}`, thumbnails: thumbs(id), liveBroadcastContent: 'none', publishedAt: new Date(Date.now() - n * 3 * 86400000).toISOString() },
   contentDetails: { duration: 'PT3M10S' },
   status: { embeddable: true, privacyStatus: 'public' },
   ...extra,
@@ -301,6 +301,40 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await page.locator('.import-form button[type=submit]').click();
   await page.waitForURL(/#\/playlist\/PLb1234567890/);
   check('Importar playlist de YouTube por enlace', true);
+
+  // Descubrimiento: hecho para ti, novedades, mezclas, radio y resumen del mes
+  await page.goto(BASE);
+  await page.waitForSelector('.mix-card');
+  const mixes = await page.locator('.mix-card').allTextContents();
+  check('Inicio: «Hecho para ti» con tu mes y mezclas', mixes.some((m) => /Tu mes/.test(m)) && mixes.some((m) => /Mezcla de Artista/.test(m)), mixes.slice(0, 3).join(' / '));
+  await page.waitForSelector('section:has-text("Novedades de tus artistas") .card');
+  check('Inicio: novedades de tus artistas', (await page.locator('section:has-text("Novedades de tus artistas") .card').count()) > 2);
+  await page.screenshot({ path: `${OUT}/13-for-you.png` });
+  await page.locator('.mix-card:not(.mix-card--summary)').first().click();
+  await page.waitForURL(/#\/mix\//);
+  await page.waitForSelector('.page__title:has-text("Mezcla de")');
+  await page.waitForSelector('.list .track-row');
+  check('Mezcla de un artista', (await page.locator('.list .track-row').count()) > 3 && /Mezcla de/.test(await page.locator('.page__title').textContent()));
+  await page.goto(BASE + '#/releases');
+  await page.waitForSelector('.page__title:has-text("Novedades")');
+  await page.waitForSelector('.list .track-row');
+  const relTitles = await page.locator('.list .track-row__title').allTextContents();
+  check('Novedades: lo más nuevo primero, solo recientes', relTitles[0].trim() === 'Canción 11' && !relTitles.some((t) => /Canción 2[1-9]/.test(t)), relTitles.slice(0, 3).join(' / '));
+  await page.goto(BASE + '#/summary');
+  await page.waitForSelector('.summary');
+  const plays = await page.locator('.top-artists li').count();
+  check('Tu mes: artistas y canciones que más has escuchado', plays > 0 && (await page.locator('.summary__hero').count()) === 1);
+  await page.screenshot({ path: `${OUT}/14-summary.png`, fullPage: true });
+  await page.goto(BASE + '#/liked');
+  await page.waitForSelector('.list .track-row');
+  const seedTitle = (await page.locator('.list .track-row__title').first().textContent()).trim();
+  await page.locator('.list .track-row__more').first().click();
+  await page.locator('.sheet__item:has-text("Radio de esta canción")').click();
+  await page.waitForURL(/#\/radio\//);
+  await page.waitForSelector('.page__title:has-text("Radio de")');
+  await page.waitForSelector('.list .track-row');
+  const radioTitles = await page.locator('.list .track-row__title').allTextContents();
+  check('Radio de una canción: empieza por ella y sigue con más', radioTitles[0].trim() === seedTitle && radioTitles.length > 5, `${radioTitles.length} canciones`);
 
   // Privacidad y ajustes (requisito de la API de YouTube)
   await page.goto(BASE + '#/privacy');

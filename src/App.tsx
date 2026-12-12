@@ -12,6 +12,7 @@ import { TrackMenu } from './components/TrackMenu';
 import { PlaylistPicker } from './components/PlaylistPicker';
 import { UserPlaylistScreen } from './screens/UserPlaylist';
 import { SharedScreen } from './screens/Shared';
+import { MixScreen, RadioScreen, ReleasesScreen, SummaryScreen } from './screens/Discover';
 import { ArtistScreen } from './screens/Artist';
 import { GenreScreen } from './screens/Genre';
 import { Home } from './screens/Home';
@@ -88,6 +89,10 @@ function Shell() {
           <Route path="/genre/:genre" element={<GenreScreen />} />
           <Route path="/my/:id" element={<UserPlaylistScreen />} />
           <Route path="/shared" element={<SharedScreen />} />
+          <Route path="/mix/:id" element={<MixScreen />} />
+          <Route path="/radio/:id" element={<RadioScreen />} />
+          <Route path="/releases" element={<ReleasesScreen />} />
+          <Route path="/summary" element={<SummaryScreen />} />
           <Route path="/settings" element={<SettingsScreen />} />
           <Route path="/privacy" element={<PrivacyScreen />} />
           <Route path="*" element={<div className="page"><EmptyState title="Página no encontrada" /></div>} />

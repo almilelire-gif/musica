@@ -173,3 +173,14 @@ export const IconListAdd = (p: P) => (
     <path d="M3 6h12M3 12h12M3 18h7M18 14v7M14.5 17.5h7" />
   </Svg>
 );
+export const IconRadio = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="2" />
+    <path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5" />
+  </Svg>
+);
+export const IconSpark = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8" />
+  </Svg>
+);

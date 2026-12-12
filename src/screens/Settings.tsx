@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { REGIONS } from '../api/youtube';
 import { library } from '../library/store';
 import { searches } from '../library/searches';
+import { stats } from '../library/stats';
 import { SHORTCUTS } from '../components/shortcuts';
 import { player } from '../player/usePlayer';
 import { setRegion, useRegion } from '../settings';
@@ -14,7 +15,7 @@ export function SettingsScreen() {
   const fileRef = useRef<HTMLInputElement>(null);
 
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify(library.exportData(), null, 1)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ ...library.exportData(), stats: stats.get() }, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = `musica-copia-${new Date().toISOString().slice(0, 10)}.json`;
@@ -28,7 +29,9 @@ export function SettingsScreen() {
   const importBackup = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const added = library.importData(JSON.parse(await file.text()));
+      const json = JSON.parse(await file.text());
+      const added = library.importData(json);
+      stats.importMonths(json.stats);
       player.notify(added ? `Copia importada: ${added} cosas nuevas` : 'Copia importada: ya tenías todo');
     } catch (e) {
       player.notify(e instanceof SyntaxError ? 'Este archivo no es una copia de musica.' : (e as Error).message);
@@ -39,6 +42,7 @@ export function SettingsScreen() {
   const clearAll = () => {
     library.clearAll();
     searches.clear();
+    stats.clear();
     try {
       for (const k of Object.keys(localStorage)) if (k.startsWith('musica.')) localStorage.removeItem(k);
     } catch {

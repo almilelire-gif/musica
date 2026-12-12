@@ -12,6 +12,9 @@ import { genreStyle } from '../components/genres';
 import { TrackRow } from '../components/TrackRow';
 import { useLibrary } from '../library/store';
 import { player } from '../player/usePlayer';
+import { useReleases, useTaste } from '../api/useDiscover';
+import { monthKey, useStats } from '../library/stats';
+import { monthName } from './Discover';
 import { setRegion, useRegion } from '../settings';
 
 const regionLabel = (id: string) => REGIONS.find((r) => r.id === id)?.label ?? id;
@@ -117,6 +120,62 @@ function ChartShelf({ region, exclude }: { region: string; exclude?: Track[] }) 
   );
 }
 
+/** Mezclas de tus artistas y tu resumen del mes. */
+function ForYou() {
+  const taste = useTaste(4);
+  const all = useStats();
+  const mk = monthKey();
+  const month = all[mk];
+  if (!taste.length && !month?.plays) return null;
+  return (
+    <Section title="Hecho para ti">
+      <Shelf>
+        {month && month.plays > 0 && (
+          <Link to="/summary" className="card mix-card mix-card--summary">
+            <span className="mix-card__art">
+              <span className="mix-card__kicker">Tu mes</span>
+              <span className="mix-card__name">{monthName(mk)}</span>
+            </span>
+            <span className="card__title">Así ha sonado tu {monthName(mk)}</span>
+            <span className="card__sub">{month.plays === 1 ? '1 canción escuchada' : `${month.plays} canciones escuchadas`}</span>
+          </Link>
+        )}
+        {taste.map((a, i) => (
+          <Link key={a.id} to={`/mix/${a.id}?n=${encodeURIComponent(a.name)}`} className="card mix-card">
+            <span className="mix-card__art" style={{ background: genreStyle(i + 2).bg, color: genreStyle(i + 2).ink }}>
+              <span className="mix-card__kicker">Mezcla</span>
+              <span className="mix-card__name">{a.name}</span>
+            </span>
+            <span className="card__title">Mezcla de {a.name}</span>
+            <span className="card__sub">Con canciones que te gustan</span>
+          </Link>
+        ))}
+      </Shelf>
+    </Section>
+  );
+}
+
+/** Estrenos de los artistas que sigues y escuchas. */
+function Releases() {
+  const taste = useTaste(8);
+  const rel = useReleases();
+  if (!taste.length || rel.error || (rel.data && rel.data.length === 0)) return null;
+  const list = rel.data;
+  return (
+    <Section title="Novedades de tus artistas" action={<Link className="link-btn" to="/releases">Ver todo</Link>}>
+      {!list ? (
+        <SkeletonShelf />
+      ) : (
+        <Shelf>
+          {list.slice(0, 15).map((t, i) => (
+            <TrackCard key={t.id} track={t} onPlay={() => player.playQueue(list, i, { shuffle: false })} />
+          ))}
+        </Shelf>
+      )}
+    </Section>
+  );
+}
+
 export function Home() {
   const region = useRegion();
   const { recents, likedTracks } = useLibrary();
@@ -149,6 +208,10 @@ export function Home() {
           </Shelf>
         </Section>
       )}
+
+      <ForYou />
+
+      <Releases />
 
       <Section title="Géneros" action={<Link to="/search" className="link-btn">Todos</Link>}>
         <div className="genre-grid">

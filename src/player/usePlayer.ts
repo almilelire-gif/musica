@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { library } from '../library/store';
+import { trackListening } from '../library/stats';
 import { PlayerEngine, type PlayerState, type Progress } from './engine';
 import { YouTubeBackend } from './youtube';
 
@@ -8,6 +9,8 @@ export const player = new PlayerEngine(backend);
 
 // Cada canción que empieza a sonar pasa a "Escuchado recientemente".
 player.onTrackStart((t) => library.addRecent(t));
+// Escuchas y minutos para «Tu mes en musica».
+trackListening(player);
 
 export function usePlayer(): PlayerState {
   return useSyncExternalStore(player.subscribe, player.getState, player.getState);

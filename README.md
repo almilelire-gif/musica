@@ -24,6 +24,8 @@ No descarga, guarda ni aloja ningún archivo. Por eso se aplican las reglas de Y
 - Pantallas de playlist y de artista (lo último que ha subido y sus playlists).
 - Reproductor: portada grande con el vídeo de YouTube (200×200) en su esquina, aleatorio, repetir (todo / una), cola editable y temporizador de apagado.
 - Me gusta en cualquier canción.
+- Hecho para ti: mezclas de los artistas que más escuchas, novedades de tus artistas y radio a partir de cualquier canción (menú ···).
+- «Tu mes en musica»: minutos, artistas y canciones que más has escuchado (calculado en el dispositivo), con opción de crear una playlist o compartirlo.
 - Playlists propias: crear, añadir desde el menú ··· de cualquier canción, guardar la cola, renombrar, ordenar, borrar, compartir con un enlace y copiar o importar playlists de YouTube.
 - Biblioteca en el dispositivo, con copia de seguridad para pasarla a otro móvil u ordenador (Ajustes).
 - Al volver a abrir la app se recupera la cola y la posición.

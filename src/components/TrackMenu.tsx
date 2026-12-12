@@ -4,7 +4,7 @@ import { useIsLiked } from '../library/store';
 import { toggleLike } from '../library/like';
 import { player } from '../player/usePlayer';
 import { Artwork } from './Artwork';
-import { IconExternal, IconHeart, IconListAdd, IconPlus, IconQueue, IconUser } from './Icons';
+import { IconExternal, IconHeart, IconListAdd, IconPlus, IconQueue, IconRadio, IconUser } from './Icons';
 import { ui, useUi } from './ui';
 
 /** Hoja de acciones para una canción (se abre con el botón "···"). */
@@ -48,6 +48,15 @@ export function TrackMenu() {
         </button>
         <button className="sheet__item" onClick={act(() => player.addToQueue(track))}>
           <IconQueue size={22} /> Añadir a la cola
+        </button>
+        <button
+          className="sheet__item"
+          onClick={act(() => {
+            ui.closePlayer();
+            navigate(`/radio/${track.id}`);
+          })}
+        >
+          <IconRadio size={22} /> Radio de esta canción
         </button>
         <button
           className="sheet__item"
