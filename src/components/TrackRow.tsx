@@ -12,10 +12,12 @@ interface Props {
   index?: number;
   /** Muestra el número de posición en lugar de la carátula. */
   numbered?: boolean;
+  /** Ranking: número grande además de la miniatura. */
+  ranked?: boolean;
   onPlay: () => void;
 }
 
-export function TrackRow({ track, index, numbered, onPlay }: Props) {
+export function TrackRow({ track, index, numbered, ranked, onPlay }: Props) {
   const current = useCurrentTrack();
   const { status } = usePlayer();
   const isCurrent = current?.id === track.id;
@@ -23,8 +25,13 @@ export function TrackRow({ track, index, numbered, onPlay }: Props) {
   const liked = useIsLiked(track.id);
 
   return (
-    <div className={`track-row ${isCurrent ? 'is-current' : ''}`}>
+    <div className={`track-row ${isCurrent ? 'is-current' : ''} ${ranked ? 'track-row--ranked' : ''}`}>
       <button className="track-row__main" onClick={onPlay} aria-label={`Reproducir ${track.title} de ${track.artist.name}`}>
+        {ranked && (
+          <span className="track-row__rank" aria-hidden="true">
+            {(index ?? 0) + 1}
+          </span>
+        )}
         {numbered ? (
           <span className="track-row__num">{isPlaying ? <Equalizer /> : (index ?? 0) + 1}</span>
         ) : (
@@ -43,7 +50,7 @@ export function TrackRow({ track, index, numbered, onPlay }: Props) {
         </span>
         <span className="track-row__dur">{formatTime(track.duration)}</span>
       </button>
-      <button className={`icon-btn track-row__like ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked, track.title)} aria-pressed={liked}>
+      <button className={`icon-btn like-btn track-row__like ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked, track.title)} aria-pressed={liked}>
         <IconHeart size={20} filled={liked} />
       </button>
       <button className="icon-btn track-row__more" onClick={() => ui.openTrackMenu(track)} aria-label={`Más opciones para ${track.title}`}>

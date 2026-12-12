@@ -1,3 +1,4 @@
+import { genreStyle } from '../components/genres';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { GENRES, youtube } from '../api/youtube';
@@ -9,7 +10,6 @@ import { TrackRow } from '../components/TrackRow';
 import { player } from '../player/usePlayer';
 import { useRegion } from '../settings';
 
-export const GENRE_COLORS = ['#e8553f', '#2f7de1', '#8e44ad', '#16a085', '#d35400', '#c0392b', '#27ae60', '#b03a75', '#2c3e50', '#e67e22', '#1abc9c', '#7f8c3a', '#5d6dbe', '#a0522d', '#3d8f6b', '#9b5d2e'];
 
 export function Search() {
   const [params, setParams] = useSearchParams();
@@ -70,7 +70,7 @@ export function Search() {
         <Section title="Explorar géneros">
           <div className="genre-grid">
             {GENRES.map((g, i) => (
-              <Link key={g.id} to={`/genre/${g.id}`} className="genre-tile" style={{ background: GENRE_COLORS[i % GENRE_COLORS.length] }}>
+              <Link key={g.id} to={`/genre/${g.id}`} className="genre-tile" style={{ background: genreStyle(i).bg, color: genreStyle(i).ink }}>
                 {g.label}
               </Link>
             ))}

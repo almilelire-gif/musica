@@ -78,7 +78,7 @@ function NowPlaying({ onArtist }: { onArtist: () => void }) {
             {track.artist.name}
           </button>
         </div>
-        <button className={`icon-btn ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
+        <button className={`icon-btn like-btn ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
           <IconHeart size={26} filled={liked} />
         </button>
       </div>

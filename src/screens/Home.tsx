@@ -3,48 +3,113 @@ import { GENRES, REGIONS, youtube } from '../api/youtube';
 import { diversify, without } from '../api/dedupe';
 import type { Track } from '../api/types';
 import { HOUR, useQuery } from '../api/useQuery';
+import { Artwork } from '../components/Artwork';
 import { Section, Shelf, TrackCard } from '../components/Cards';
 import { ErrorState, SkeletonShelf } from '../components/States';
-import { IconHeart } from '../components/Icons';
+import { IconHeart, IconPlay, IconSettings } from '../components/Icons';
 import { plural } from '../components/format';
+import { genreStyle } from '../components/genres';
+import { TrackRow } from '../components/TrackRow';
 import { useLibrary } from '../library/store';
 import { player } from '../player/usePlayer';
 import { setRegion, useRegion } from '../settings';
-import { GENRE_COLORS } from './Search';
-
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 6) return 'Buenas noches';
-  if (h < 14) return 'Buenos días';
-  if (h < 21) return 'Buenas tardes';
-  return 'Buenas noches';
-}
 
 const regionLabel = (id: string) => REGIONS.find((r) => r.id === id)?.label ?? id;
 
-/** Estantería con lo más visto de un país (1 unidad de cupo; se guarda 3 h). */
 function useChart(region: string) {
   return useQuery(`chart:${region}`, (s) => youtube.chart(region, s), { persistMs: 3 * HOUR });
 }
 
-/**
- * Estantería con lo más visto de un país (1 unidad de cupo; se guarda 3 h).
- * `exclude`: canciones que ya salen más arriba, para no repetirlas. Como mucho 2 seguidas del mismo artista.
- */
-function ChartShelf({ region, title, exclude }: { region: string; title: string; exclude?: Track[] }) {
-  const raw = useChart(region);
-  const list = raw.data ? diversify(exclude ? without(raw.data, exclude) : raw.data) : undefined;
-  const chart = { ...raw, data: list };
+/** Barra superior: marca, país y ajustes. */
+function TopBar({ region }: { region: string }) {
   return (
-    <Section title={title} action={<Link className="link-btn" to={`/top/${region}`}>Ver todo</Link>}>
+    <header className="topbar">
+      <span className="wordmark" aria-label="Musica">
+        musica<span className="wordmark__dot" aria-hidden="true" />
+      </span>
+      <label className="region-select">
+        <span className="visually-hidden">País</span>
+        <select value={region} onChange={(e) => setRegion(e.target.value)}>
+          {REGIONS.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Link to="/settings" className="icon-btn" aria-label="Ajustes">
+        <IconSettings size={22} />
+      </Link>
+    </header>
+  );
+}
+
+/**
+ * El top del país: el nº 1 en grande y del 2 al 6 con su número.
+ * La lista se reproduce en orden desde la canción que toques.
+ */
+function ChartTop({ region }: { region: string }) {
+  const chart = useChart(region);
+  const list = chart.data;
+  const label = regionLabel(region);
+  const play = (i: number) => list && player.playQueue(list, i, { shuffle: false });
+
+  return (
+    <section className="section chart-top" aria-label={`Lo más escuchado en ${label}`}>
+      <div className="section__head">
+        <h2 className="section__title">Lo más escuchado en {label}</h2>
+        <Link className="link-btn" to={`/top/${region}`}>
+          Ver el top
+        </Link>
+      </div>
       {chart.error ? (
         <ErrorState error={chart.error} onRetry={chart.reload} />
-      ) : !chart.data ? (
+      ) : !list ? (
+        <div className="skeleton skeleton--hero" />
+      ) : list.length === 0 ? null : (
+        <>
+          <button className="hero-track" onClick={() => play(0)} aria-label={`Reproducir ${list[0].title} de ${list[0].artist.name}, número 1 en ${label}`}>
+            <Artwork art={list[0].artwork} size="large" eager className="hero-track__art" />
+            <span className="hero-track__rank" aria-hidden="true">
+              1
+            </span>
+            <span className="hero-track__text">
+              <span className="hero-track__title">{list[0].title}</span>
+              <span className="hero-track__artist">{list[0].artist.name}</span>
+            </span>
+            <span className="play-btn hero-track__play" aria-hidden="true">
+              <IconPlay size={26} />
+            </span>
+          </button>
+          <div className="list rank-list">
+            {list.slice(1, 6).map((t, i) => (
+              <TrackRow key={t.id} track={t} index={i + 1} ranked onPlay={() => play(i + 1)} />
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Estantería con lo más visto de otro país.
+ * `exclude`: canciones que ya salen más arriba, para no repetirlas. Como mucho 2 seguidas del mismo artista.
+ */
+function ChartShelf({ region, exclude }: { region: string; exclude?: Track[] }) {
+  const raw = useChart(region);
+  const list = raw.data ? diversify(exclude ? without(raw.data, exclude) : raw.data) : undefined;
+  if (list && list.length === 0) return null;
+  return (
+    <Section title={`Lo más escuchado en ${regionLabel(region)}`} action={<Link className="link-btn" to={`/top/${region}`}>Ver todo</Link>}>
+      {raw.error ? (
+        <ErrorState error={raw.error} onRetry={raw.reload} />
+      ) : !list ? (
         <SkeletonShelf />
       ) : (
         <Shelf>
-          {chart.data.slice(0, 20).map((t, i) => (
-            <TrackCard key={t.id} track={t} onPlay={() => player.playQueue(chart.data!, i, { shuffle: false })} />
+          {list.slice(0, 20).map((t, i) => (
+            <TrackCard key={t.id} track={t} onPlay={() => player.playQueue(list, i, { shuffle: false })} />
           ))}
         </Shelf>
       )}
@@ -61,30 +126,23 @@ export function Home() {
   const first = useChart(others[0]).data;
 
   return (
-    <div className="page">
-      <h1 className="page__title">{greeting()}</h1>
+    <div className="page page--home">
+      <TopBar region={region} />
 
-      <div className="chips" role="radiogroup" aria-label="País">
-        {REGIONS.map((r) => (
-          <button key={r.id} role="radio" aria-checked={r.id === region} className={`chip ${r.id === region ? 'is-active' : ''}`} onClick={() => setRegion(r.id)}>
-            {r.label}
-          </button>
-        ))}
-      </div>
+      <ChartTop region={region} />
 
-      {likedTracks.length > 0 && (
-        <Link to="/liked" className="liked-tile liked-tile--home">
-          <span className="liked-tile__icon"><IconHeart size={24} filled /></span>
-          <span>
-            <span className="liked-tile__title">Tus me gusta</span>
-            <span className="liked-tile__sub">{plural(likedTracks.length, 'canción', 'canciones')}</span>
-          </span>
-        </Link>
-      )}
-
-      {recents.length > 0 && (
-        <Section title="Escuchado recientemente">
+      {(likedTracks.length > 0 || recents.length > 0) && (
+        <Section title="Para seguir escuchando">
           <Shelf>
+            {likedTracks.length > 0 && (
+              <Link to="/liked" className="card liked-card">
+                <span className="liked-card__art">
+                  <IconHeart size={34} filled />
+                </span>
+                <span className="card__title">Tus me gusta</span>
+                <span className="card__sub">{plural(likedTracks.length, 'canción', 'canciones')}</span>
+              </Link>
+            )}
             {recents.slice(0, 12).map((t, i) => (
               <TrackCard key={t.id} track={t} onPlay={() => player.playQueue(recents, i, { shuffle: false })} />
             ))}
@@ -92,25 +150,22 @@ export function Home() {
         </Section>
       )}
 
-      <ChartShelf region={region} title={`Lo más escuchado en ${regionLabel(region)}`} />
-
-      <Section title="Géneros">
+      <Section title="Géneros" action={<Link to="/search" className="link-btn">Todos</Link>}>
         <div className="genre-grid">
           {GENRES.slice(0, 8).map((g, i) => (
-            <Link key={g.id} to={`/genre/${g.id}`} className="genre-tile" style={{ background: GENRE_COLORS[i % GENRE_COLORS.length] }}>
+            <Link key={g.id} to={`/genre/${g.id}`} className="genre-tile" style={{ background: genreStyle(i).bg, color: genreStyle(i).ink }}>
               {g.label}
             </Link>
           ))}
         </div>
-        <Link to="/search" className="link-btn more-link">Todos los géneros</Link>
       </Section>
 
       {others.map((r, i) => (
-        <ChartShelf key={r} region={r} title={`Lo más escuchado en ${regionLabel(r)}`} exclude={[...(main ?? []), ...(i > 0 ? first ?? [] : [])]} />
+        <ChartShelf key={r} region={r} exclude={[...(main ?? []), ...(i > 0 ? first ?? [] : [])]} />
       ))}
 
       <p className="credit">
-        Música y vídeos de YouTube. Musica no aloja ningún archivo. <Link to="/privacy">Privacidad y condiciones</Link> · <Link to="/settings">Ajustes</Link>
+        Música y vídeos de YouTube. Musica no aloja ningún archivo. <Link to="/privacy">Privacidad y condiciones</Link>
       </p>
     </div>
   );

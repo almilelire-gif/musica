@@ -36,7 +36,7 @@ export function MiniPlayer() {
           <span className="mini__artist">{track.artist.name}</span>
         </span>
       </button>
-      <button className={`icon-btn ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
+      <button className={`icon-btn like-btn ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
         <IconHeart size={22} filled={liked} />
       </button>
       <button

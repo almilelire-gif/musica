@@ -13,6 +13,7 @@
     "e2e": "VITE_YOUTUBE_API_KEY=test-key vite build --outDir dist-e2e --emptyOutDir && node e2e/app.e2e.cjs"
   },
   "dependencies": {
+    "@fontsource/big-shoulders-display": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

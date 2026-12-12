@@ -1,23 +1,28 @@
 :root {
-  --bg: #0e0e10;
-  --surface: #17171b;
-  --surface-2: #222228;
-  --surface-3: #2c2c34;
-  --text: #f4f4f5;
-  --text-2: #a5a5ae;
-  --text-3: #74747e;
-  --accent: #ff6b4a;
-  --accent-strong: #ff8466;
-  --danger: #ff6b6b;
+  /* Identidad "noche caribeña": índigo profundo, amarillo mango para reproducir, rosa flamenco para me gusta. */
+  --bg: #140f26;
+  --surface: #1d1636;
+  --surface-2: #2a2149;
+  --surface-3: #352a5c;
+  --text: #f6f2ff;
+  --text-2: #b3a9d6;
+  --text-3: #8a81b0;
+  --accent: #ffb21a;
+  --accent-strong: #ffc54d;
+  --accent-ink: #1f1405;
+  --like: #ff4f9a;
+  --danger: #ff6b8a;
   --radius: 10px;
   --radius-lg: 16px;
-  --mini-h: 64px;
-  --tab-h: 56px;
+  --mini-h: 68px;
+  --tab-h: 70px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Titulares: letra estrecha de cartel. */
+  --display: 'Big Shoulders Display', 'Arial Narrow', var(--font);
   color-scheme: dark;
 }
 
@@ -114,7 +119,7 @@ img {
   right: 0;
   bottom: 0;
   z-index: 20;
-  background: linear-gradient(to bottom, rgba(14, 14, 16, 0) 0, rgba(14, 14, 16, 0.92) 28px, var(--bg) 60%);
+  background: linear-gradient(to bottom, rgba(20, 15, 38, 0) 0, rgba(20, 15, 38, 0.92) 28px, var(--bg) 60%);
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
@@ -151,7 +156,7 @@ img {
     left: 0;
     width: 220px;
     padding: 24px 16px;
-    background: #09090b;
+    background: var(--surface);
     border-right: 1px solid var(--surface-2);
   }
   .brand {
@@ -566,7 +571,7 @@ img {
   height: 54px;
   border-radius: 50%;
   background: var(--accent);
-  color: #160904;
+  color: var(--accent-ink);
   transition: transform 120ms ease-out;
 }
 
@@ -1011,7 +1016,7 @@ img {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(14, 14, 16, 0.2), var(--bg) 85%);
+  background: linear-gradient(to bottom, rgba(20, 15, 38, 0.2), var(--bg) 85%);
 }
 
 .fullplayer > * {
@@ -1464,7 +1469,7 @@ img {
 
 /* Con vídeo, el degradado del dock empieza en el mini-reproductor, no detrás del vídeo. */
 body.has-dock-video .dock {
-  background: linear-gradient(to bottom, rgba(14, 14, 16, 0) 0, rgba(14, 14, 16, 0) calc(var(--dock-video-h) - 20px), rgba(14, 14, 16, 0.92) calc(var(--dock-video-h) + 8px), var(--bg) calc(var(--dock-video-h) + 40px));
+  background: linear-gradient(to bottom, rgba(20, 15, 38, 0) 0, rgba(20, 15, 38, 0) calc(var(--dock-video-h) - 20px), rgba(20, 15, 38, 0.92) calc(var(--dock-video-h) + 8px), var(--bg) calc(var(--dock-video-h) + 40px));
 }
 
 body.has-dock-video .main {
@@ -1516,7 +1521,7 @@ body.has-dock-video .toast-region {
     right: 32px;
   }
   body.has-dock-video .dock {
-    background: linear-gradient(to bottom, rgba(14, 14, 16, 0) 0, rgba(14, 14, 16, 0.92) 28px, var(--bg) 60%);
+    background: linear-gradient(to bottom, rgba(20, 15, 38, 0) 0, rgba(20, 15, 38, 0.92) 28px, var(--bg) 60%);
   }
   body.has-dock-video .main {
     padding-bottom: calc(var(--mini-h) + var(--dock-video-h) + 60px);
@@ -1541,7 +1546,7 @@ body.has-dock-video .toast-region {
   margin-right: 4px;
   border-radius: 8px;
   background: var(--accent);
-  color: #160904;
+  color: var(--accent-ink);
   font-weight: 700;
   font-size: 14px;
 }
@@ -1602,7 +1607,7 @@ body.has-dock-video .toast-region {
 }
 .btn--primary {
   background: var(--accent);
-  color: #160904;
+  color: var(--accent-ink);
 }
 .btn--danger {
   background: #c62828;
@@ -1647,4 +1652,418 @@ body.has-dock-video .toast-region {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* ======================================================================
+   Identidad propia — "noche caribeña"
+   Fondo índigo, titulares estrechos de cartel, miniaturas 16:9 como YouTube,
+   el ranking con números grandes como elemento protagonista.
+   ====================================================================== */
+
+body {
+  background:
+    radial-gradient(120% 60% at 100% -10%, rgba(124, 92, 255, 0.22), transparent 60%),
+    radial-gradient(90% 50% at -20% 0%, rgba(255, 79, 154, 0.12), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ---------- Tipografía ---------- */
+.page__title,
+.section__title,
+.hero__title,
+.now__title,
+.wordmark,
+.genre-tile,
+.liked-tile__title {
+  font-family: var(--display);
+  letter-spacing: 0.005em;
+}
+
+.page__title {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 0.95;
+  margin: 12px 0 18px;
+}
+
+.section__title {
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.section__head {
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.link-btn {
+  flex: none;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* ---------- Barra superior de Inicio ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 18px;
+}
+
+.wordmark {
+  flex: 1;
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.wordmark__dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.region-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: 36px;
+  padding: 0 32px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23b3a9d6' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* ---------- El nº 1 ---------- */
+.chart-top {
+  margin-top: 4px;
+}
+
+.hero-track {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 20px;
+  overflow: hidden;
+  text-align: left;
+  isolation: isolate;
+  background: var(--surface);
+}
+
+.hero-track__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  z-index: -2;
+}
+
+.hero-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgba(20, 15, 38, 0.95) 8%, rgba(20, 15, 38, 0.45) 45%, rgba(20, 15, 38, 0) 70%);
+}
+
+.hero-track__rank {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 150px;
+  line-height: 0.8;
+  color: var(--accent);
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.45);
+}
+
+.hero-track__text {
+  position: absolute;
+  left: 18px;
+  right: 86px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hero-track__title {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-track__artist {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hero-track__play {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+}
+
+.skeleton--hero {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 20px;
+}
+
+/* ---------- Ranking 2–6 ---------- */
+.rank-list {
+  margin-top: 6px;
+}
+
+.track-row__rank {
+  flex: none;
+  width: 34px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 34px;
+  line-height: 1;
+  text-align: center;
+  color: var(--text-3);
+}
+
+.track-row--ranked.is-current .track-row__rank {
+  color: var(--accent);
+}
+
+/* ---------- Tarjetas 16:9 ---------- */
+.shelf {
+  grid-auto-columns: 196px;
+}
+
+.card .artwork {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+}
+
+.card--artist {
+  width: 128px;
+}
+
+.shelf:has(.card--artist) {
+  grid-auto-columns: 128px;
+}
+
+.card--artist .artwork {
+  aspect-ratio: 1;
+  border-radius: 34%;
+}
+
+.liked-card__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--like), #7c5cff);
+  color: #fff;
+}
+
+@media (min-width: 900px) {
+  .shelf {
+    grid-auto-columns: 232px;
+  }
+}
+
+/* ---------- Géneros ---------- */
+.genre-grid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 700px) {
+  .genre-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.genre-tile {
+  min-height: 0;
+  aspect-ratio: 16 / 9;
+  padding: 10px 12px;
+  border-radius: 14px;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 0.95;
+  align-items: flex-end;
+}
+
+/* ---------- Filas de canción ---------- */
+.track-row__art {
+  width: 72px;
+  height: 40px;
+}
+
+.track-row__art .artwork {
+  width: 72px;
+  height: 40px;
+  border-radius: 8px;
+}
+
+.icon-btn.like-btn.is-active {
+  color: var(--like);
+}
+
+/* ---------- Botones de reproducir: cuadrados redondeados ---------- */
+.play-btn {
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 8px 24px rgba(255, 178, 26, 0.25);
+}
+
+.play-btn--lg {
+  width: 72px;
+  height: 72px;
+  border-radius: 24px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.icon-btn.is-active {
+  color: var(--accent);
+}
+
+.chip.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ---------- Navegación: cápsula flotante ---------- */
+.dock {
+  background: linear-gradient(to bottom, rgba(20, 15, 38, 0) 0, rgba(20, 15, 38, 0.85) 40%, rgba(20, 15, 38, 0.95) 100%);
+}
+
+.mini {
+  height: calc(var(--mini-h) - 8px);
+  margin: 0 12px 8px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.tabbar {
+  height: calc(var(--tab-h) - 10px);
+  margin: 0 12px 10px;
+  padding: 5px;
+  gap: 4px;
+  border-radius: 22px;
+  background: rgba(42, 33, 73, 0.82);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.tabbar .nav-link {
+  border-radius: 17px;
+  font-weight: 600;
+}
+
+.tabbar .nav-link.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.sidebar__nav .nav-link.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.brand span {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 30px;
+}
+
+/* ---------- Reproductor completo ---------- */
+.fullplayer {
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(124, 92, 255, 0.35), transparent 65%),
+    var(--bg);
+}
+
+.now__title {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.seg button.is-active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ---------- Biblioteca ---------- */
+.liked-tile__icon {
+  background: linear-gradient(135deg, var(--like), #7c5cff);
+  color: #fff;
+}
+
+.liked-tile__title {
+  font-size: 24px;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+.skeleton--card {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+}
+
+@media (min-width: 900px) {
+  .topbar .wordmark {
+    visibility: hidden;
+  }
+  .hero-track {
+    aspect-ratio: auto;
+    height: 340px;
+  }
+  .hero-track__rank {
+    font-size: 180px;
+  }
+  .hero-track__title {
+    font-size: 40px;
+  }
+  .rank-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 24px;
+  }
 }

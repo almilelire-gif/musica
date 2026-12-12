@@ -60,8 +60,9 @@ function Shell() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <img src="./icons/icon.svg" alt="" width={32} height={32} />
-          <span>Musica</span>
+          <span className="wordmark">
+            musica<span className="wordmark__dot" aria-hidden="true" />
+          </span>
         </div>
         <Nav className="sidebar__nav" />
       </aside>

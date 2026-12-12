@@ -13,9 +13,9 @@ const targets = [
   { name: 'icon-192.png', size: 192, pad: 0, bg: 'transparent' },
   { name: 'icon-512.png', size: 512, pad: 0, bg: 'transparent' },
   // iOS no admite transparencia ni esquinas propias: fondo sólido, iOS redondea solo.
-  { name: 'apple-touch-icon.png', size: 180, pad: 0, bg: '#0e0e10', square: true },
+  { name: 'apple-touch-icon.png', size: 180, pad: 0, bg: '#140f26', square: true },
   // "maskable": el contenido importante dentro del 80 % central.
-  { name: 'icon-maskable-512.png', size: 512, pad: 0.12, bg: '#0e0e10', square: true },
+  { name: 'icon-maskable-512.png', size: 512, pad: 0.12, bg: '#140f26', square: true },
 ];
 
 const browser = await chromium.launch();

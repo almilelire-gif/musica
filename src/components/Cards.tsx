@@ -34,7 +34,7 @@ export function PlaylistCard({ playlist }: { playlist: Playlist }) {
 export function ArtistCard({ artist }: { artist: Artist }) {
   return (
     <Link to={`/artist/${artist.id}`} className="card card--artist">
-      <Artwork art={artist.avatar} size="medium" round />
+      <Artwork art={artist.avatar} size="medium" />
       <span className="card__title">{artist.name}</span>
       <span className="card__sub">Artista</span>
     </Link>
