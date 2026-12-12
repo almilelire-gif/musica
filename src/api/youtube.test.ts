@@ -70,7 +70,7 @@ describe('pickArtists', () => {
   it('prioriza el buscado y descarta canales pequeños', () => {
     const counts = new Map([['a', 1], ['b', 5], ['c', 1], ['d', 1]]);
     const out = pickArtists([ch('b', 'Lyrics Latinos', 1000), ch('c', 'Canal pequeño', 900), ch('a', 'Bad Bunny', 50_000_000), ch('d', 'Feid', 9_000_000)], counts, 'bad bunny');
-    expect(out.map((a) => a.id)).toEqual(['a', 'd']);
+    expect(out.map((a) => a.id)).toEqual(['a']);
   });
   it('sin coincidencias usa canciones y suscriptores; sin duplicados por nombre', () => {
     const counts = new Map([['b', 5], ['c', 1], ['t', 1], ['k', 2]]);

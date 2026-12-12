@@ -255,9 +255,8 @@ export function pickArtists(channels: Artist[], counts: Map<string, number>, que
     return n.length > 1 && (q.includes(n) || n.includes(q));
   };
   const anyMatch = channels.some(matches);
-  // Si se ha buscado un artista concreto, solo se añaden otros canales muy grandes.
-  const keep = (a: Artist) =>
-    matches(a) || (anyMatch ? (a.subscribers ?? 0) >= 1_000_000 : (counts.get(a.id) ?? 0) >= 3 || (a.subscribers ?? 0) >= 200_000);
+  // Si se ha buscado un artista concreto, solo se muestra ese artista (los demás suelen ser canales de letras o recopilaciones).
+  const keep = (a: Artist) => (anyMatch ? matches(a) : (counts.get(a.id) ?? 0) >= 3 || (a.subscribers ?? 0) >= 200_000);
   // El mismo artista puede tener canal normal y canal "Topic": uno solo, el de más suscriptores.
   const byName = new Map<string, Artist>();
   for (const a of channels.filter(keep)) {
