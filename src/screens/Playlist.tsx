@@ -1,9 +1,9 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { youtube } from '../api/youtube';
 import { HOUR, useQuery } from '../api/useQuery';
 import { Artwork } from '../components/Artwork';
 import { formatTotal, plural } from '../components/format';
-import { IconHeart, IconPause, IconPlay, IconShuffle } from '../components/Icons';
+import { IconHeart, IconListAdd, IconPause, IconPlay, IconShuffle } from '../components/Icons';
 import { EmptyState, ErrorState, SkeletonRows, Spinner } from '../components/States';
 import { TrackRow } from '../components/TrackRow';
 import { library, useLibrary } from '../library/store';
@@ -16,6 +16,7 @@ export function PlaylistScreen() {
   const tracks = useQuery(`playlist-tracks:${id}`, (s) => youtube.playlistTracks(id, 150, s), { persistMs: 6 * HOUR });
   const lib = useLibrary();
   const { queue, index, status } = usePlayer();
+  const navigate = useNavigate();
 
   if (info.error) return <div className="page"><BackButton /><ErrorState error={info.error} onRetry={info.reload} /></div>;
   if (!info.data) return <div className="page"><BackButton /><Spinner /></div>;
@@ -52,6 +53,19 @@ export function PlaylistScreen() {
         </button>
         <button className={`icon-btn ${saved ? 'is-active' : ''}`} onClick={() => library.toggleSavePlaylist(p)} aria-label={saved ? 'Quitar de tu biblioteca' : 'Guardar en tu biblioteca'} aria-pressed={saved}>
           <IconHeart size={24} filled={saved} />
+        </button>
+        <button
+          className="icon-btn"
+          disabled={!list.length}
+          onClick={() => {
+            const mine = library.createPlaylist(p.name, list);
+            player.notify(`Copiada a tus playlists como «${p.name}»`);
+            navigate(`/my/${mine}`);
+          }}
+          aria-label="Copiar a mis playlists"
+          title="Copiar a mis playlists"
+        >
+          <IconListAdd size={24} />
         </button>
       </div>
 

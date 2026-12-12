@@ -168,3 +168,8 @@ export const IconDrag = (p: P) => (
     <path d="M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01" strokeWidth={3} />
   </Svg>
 );
+export const IconListAdd = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 6h12M3 12h12M3 18h7M18 14v7M14.5 17.5h7" />
+  </Svg>
+);

@@ -161,6 +161,11 @@ function QueueView() {
           );
         })}
       </ol>
+      {queue.length > 1 && (
+        <button className="btn queue__save" onClick={() => ui.openPicker(queue, 'Mi cola')}>
+          Guardar cola como playlist
+        </button>
+      )}
       {queue.length > 0 && (
         <button
           className="btn btn--ghost queue__clear"

@@ -12,7 +12,7 @@ export async function refreshLibraryIfDue(force = false): Promise<void> {
   if (!hasApiKey) return;
   const d = library.get();
   if (!force && d.refreshedAt && Date.now() - d.refreshedAt < EVERY) return;
-  const trackIds = [...d.likedTracks, ...d.recents].map((t) => t.id);
+  const trackIds = [...d.likedTracks, ...d.recents, ...d.playlists.flatMap((p) => p.tracks)].map((t) => t.id);
   try {
     const [tracks, artists, playlists] = await Promise.all([
       trackIds.length ? youtube.refreshTracks(trackIds) : new Map(),
@@ -26,6 +26,7 @@ export async function refreshLibraryIfDue(force = false): Promise<void> {
     library.patch({
       likedTracks,
       recents: now.recents.filter((t) => tracks.has(t.id)).map((t) => tracks.get(t.id)!),
+      playlists: now.playlists.map((p) => ({ ...p, tracks: p.tracks.filter((t) => tracks.has(t.id)).map((t) => tracks.get(t.id)!) })),
       followedArtists: now.followedArtists.filter((a) => artists.has(a.id)).map((a) => artists.get(a.id)!),
       savedPlaylists: now.savedPlaylists.filter((p) => playlists.has(p.id)).map((p) => playlists.get(p.id)!),
       refreshedAt: Date.now(),

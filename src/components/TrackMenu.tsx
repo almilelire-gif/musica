@@ -4,7 +4,7 @@ import { useIsLiked } from '../library/store';
 import { toggleLike } from '../library/like';
 import { player } from '../player/usePlayer';
 import { Artwork } from './Artwork';
-import { IconExternal, IconHeart, IconPlus, IconQueue, IconUser } from './Icons';
+import { IconExternal, IconHeart, IconListAdd, IconPlus, IconQueue, IconUser } from './Icons';
 import { ui, useUi } from './ui';
 
 /** Hoja de acciones para una canción (se abre con el botón "···"). */
@@ -39,6 +39,9 @@ export function TrackMenu() {
         </div>
         <button className="sheet__item" onClick={act(() => toggleLike(track))}>
           <IconHeart size={22} filled={liked} /> {liked ? 'Quitar de Tus me gusta' : 'Me gusta'}
+        </button>
+        <button className="sheet__item" onClick={() => ui.openPicker([track])}>
+          <IconListAdd size={22} /> Añadir a playlist
         </button>
         <button className="sheet__item" onClick={act(() => player.playNext(track))}>
           <IconPlus size={22} /> Reproducir a continuación

@@ -9,6 +9,9 @@ import { Setup } from './screens/Setup';
 import { TopScreen } from './screens/Top';
 import { Toast } from './components/Toast';
 import { TrackMenu } from './components/TrackMenu';
+import { PlaylistPicker } from './components/PlaylistPicker';
+import { UserPlaylistScreen } from './screens/UserPlaylist';
+import { SharedScreen } from './screens/Shared';
 import { ArtistScreen } from './screens/Artist';
 import { GenreScreen } from './screens/Genre';
 import { Home } from './screens/Home';
@@ -77,6 +80,8 @@ function Shell() {
           <Route path="/playlist/:id" element={<PlaylistScreen />} />
           <Route path="/artist/:id" element={<ArtistScreen />} />
           <Route path="/genre/:genre" element={<GenreScreen />} />
+          <Route path="/my/:id" element={<UserPlaylistScreen />} />
+          <Route path="/shared" element={<SharedScreen />} />
           <Route path="/settings" element={<SettingsScreen />} />
           <Route path="/privacy" element={<PrivacyScreen />} />
           <Route path="*" element={<div className="page"><EmptyState title="Página no encontrada" /></div>} />
@@ -90,6 +95,7 @@ function Shell() {
       <VideoStage />
       <FullPlayer />
       <TrackMenu />
+      <PlaylistPicker />
       <Toast />
     </div>
   );

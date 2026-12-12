@@ -1,7 +1,10 @@
 import { dedupeArtists } from '../api/dedupe';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArtistCard, PlaylistCard, Section, Shelf } from '../components/Cards';
-import { IconHeart, IconPlay, IconShuffle } from '../components/Icons';
+import { IconHeart, IconPlay, IconPlus, IconShuffle } from '../components/Icons';
+import { PlaylistCover } from '../components/PlaylistCover';
+import { ui } from '../components/ui';
 import { EmptyState } from '../components/States';
 import { TrackRow } from '../components/TrackRow';
 import { library, useLibrary } from '../library/store';
@@ -11,7 +14,7 @@ import { BackButton } from './PageHeader';
 
 export function LibraryScreen() {
   const lib = useLibrary();
-  const nothing = !lib.likedTracks.length && !lib.savedPlaylists.length && !lib.followedArtists.length && !lib.recents.length;
+  const nothing = !lib.likedTracks.length && !lib.playlists.length && !lib.savedPlaylists.length && !lib.followedArtists.length && !lib.recents.length;
 
   return (
     <div className="page">
@@ -30,6 +33,32 @@ export function LibraryScreen() {
           <span className="liked-tile__sub">{plural(lib.likedTracks.length, 'canción', 'canciones')}</span>
         </span>
       </Link>
+
+      <Section
+        title="Tus playlists"
+        action={
+          <button className="link-btn" onClick={() => ui.openPicker([])}>
+            Nueva
+          </button>
+        }
+      >
+        <div className="my-pls">
+          {lib.playlists.map((p) => (
+            <Link key={p.id} to={`/my/${p.id}`} className="my-pl">
+              <PlaylistCover tracks={p.tracks} className="pl-cover--sm" />
+              <span className="my-pl__text">
+                <span className="my-pl__name">{p.name}</span>
+                <span className="my-pl__sub">{plural(p.tracks.length, 'canción', 'canciones')}</span>
+              </span>
+            </Link>
+          ))}
+          <button className="my-pl my-pl--new" onClick={() => ui.openPicker([])}>
+            <span className="pl-cover pl-cover--sm pl-cover--empty"><IconPlus size={22} /></span>
+            <span className="my-pl__name">Crear playlist</span>
+          </button>
+        </div>
+        <ImportPlaylist />
+      </Section>
 
       {nothing && <EmptyState title="Tu biblioteca está vacía" text="Pulsa el corazón en canciones y playlists, o sigue a artistas, para encontrarlos aquí." />}
 
@@ -62,6 +91,44 @@ export function LibraryScreen() {
         </Section>
       )}
     </div>
+  );
+}
+
+/** Saca el id de una playlist de YouTube de un enlace (…?list=PL…) o del propio id. */
+export function playlistIdFrom(text: string): string | null {
+  const t = text.trim();
+  const m = t.match(/[?&]list=([\w-]{10,})/);
+  if (m) return m[1];
+  return /^(PL|OL|UU|FL|RD)[\w-]{10,}$/.test(t) ? t : null;
+}
+
+function ImportPlaylist() {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState('');
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  if (!open) {
+    return (
+      <button className="link-btn import-btn" onClick={() => setOpen(true)}>
+        Importar una playlist de YouTube
+      </button>
+    );
+  }
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const id = playlistIdFrom(value);
+    if (!id) return setError('Pega un enlace de playlist de YouTube (con «list=» en la dirección).');
+    navigate(`/playlist/${id}`);
+  };
+  return (
+    <form className="import-form" onSubmit={submit}>
+      <label htmlFor="import-url" className="import-form__label">Enlace de la playlist de YouTube</label>
+      <div className="import-form__row">
+        <input id="import-url" className="text-input" inputMode="url" placeholder="https://youtube.com/playlist?list=…" value={value} onChange={(e) => { setValue(e.target.value); setError(''); }} autoFocus />
+        <button className="btn btn--primary" type="submit">Abrir</button>
+      </div>
+      {error ? <p className="import-form__error" role="alert">{error}</p> : <p className="hint">Se abrirá la playlist; desde ahí puedes copiarla a las tuyas.</p>}
+    </form>
   );
 }
 

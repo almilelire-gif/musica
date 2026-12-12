@@ -8,9 +8,11 @@ interface UiState {
   menuTrack: Track | null;
   /** Vídeo del mini-reproductor recogido (YouTube exige que se vea mientras suena, así que se pausa). */
   dockCollapsed: boolean;
+  /** Hoja "Añadir a playlist": canciones a añadir (vacío = solo crear una playlist nueva). */
+  picker: { tracks: Track[]; suggestedName?: string } | null;
 }
 
-let state: UiState = { playerOpen: false, playerTab: 'now', menuTrack: null, dockCollapsed: false };
+let state: UiState = { playerOpen: false, playerTab: 'now', menuTrack: null, dockCollapsed: false, picker: null };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<UiState>) => {
   state = { ...state, ...patch };
@@ -24,6 +26,8 @@ export const ui = {
   openTrackMenu: (t: Track) => set({ menuTrack: t }),
   closeTrackMenu: () => set({ menuTrack: null }),
   setDockCollapsed: (v: boolean) => set({ dockCollapsed: v }),
+  openPicker: (tracks: Track[], suggestedName?: string) => set({ picker: { tracks, suggestedName }, menuTrack: null }),
+  closePicker: () => set({ picker: null }),
   get: () => state,
 };
 

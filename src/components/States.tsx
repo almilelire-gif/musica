@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 export function Spinner({ label = 'Cargando…' }: { label?: string }) {
   return (
     <div className="state" role="status">
@@ -20,11 +22,12 @@ export function ErrorState({ error, onRetry }: { error: Error; onRetry?: () => v
   );
 }
 
-export function EmptyState({ title, text }: { title: string; text?: string }) {
+export function EmptyState({ title, text, children }: { title: string; text?: string; children?: ReactNode }) {
   return (
     <div className="state state--empty">
       <p className="state__title">{title}</p>
       {text && <p className="state__text">{text}</p>}
+      {children}
     </div>
   );
 }
