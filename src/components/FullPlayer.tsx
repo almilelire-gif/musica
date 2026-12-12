@@ -53,8 +53,10 @@ export function FullPlayer() {
         </button>
       </header>
 
-      {/* Hueco del vídeo de YouTube (el reproductor se coloca encima; ver VideoStage). */}
-      <div className="full-video-slot" aria-hidden="true" />
+      {/* Portada grande; el vídeo de YouTube (200×200, el mínimo) se coloca en su esquina. Ver VideoStage. */}
+      <div className="full-cover">
+        <Artwork art={track.artwork} size="large" eager />
+      </div>
 
       {playerTab === 'now' ? <NowPlaying onArtist={goArtist} /> : <QueueView />}
     </div>

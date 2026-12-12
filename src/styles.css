@@ -1391,11 +1391,12 @@ img {
    ====================================================================== */
 
 :root {
-  --dock-video-h: 200px;
-  /* Ancho del vídeo a pantalla completa: cabe en pantalla y no ocupa más del 42 % del alto. */
-  --fv-w: min(calc(100vw - 24px), 760px, calc(42dvh * 16 / 9));
-  /* Alto del vídeo: 16:9, pero nunca menos de 200 px (mínimo de YouTube). */
-  --fv-h: max(200px, calc(var(--fv-w) * 9 / 16));
+  /* 200 px: el tamaño mínimo que YouTube permite para su reproductor. */
+  --yt-min: 200px;
+  --dock-video-h: var(--yt-min);
+  /* Portada de la pantalla "Sonando": cuadrada, cabe en pantalla y deja sitio a los controles. */
+  --cover: max(240px, min(calc(100vw - 40px), 420px, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 340px)));
+  --cover-top: calc(var(--safe-top) + 60px);
 }
 
 .yt-stage {
@@ -1425,24 +1426,26 @@ img {
   pointer-events: none;
 }
 
+/* Mini-reproductor: cuadrado de 200×200 en la esquina derecha, encima del mini-reproductor. */
 .yt-stage--dock {
-  left: calc(var(--safe-left) + 8px);
   right: calc(var(--safe-right) + 8px);
   bottom: calc(var(--tab-h) + var(--mini-h) + var(--safe-bottom) + 8px);
+  width: var(--yt-min);
   height: var(--dock-video-h);
 }
 
+/* Pantalla "Sonando": 200×200 sobre la esquina inferior derecha de la portada. */
 .yt-stage--full {
   z-index: 45;
-  top: calc(var(--safe-top) + 60px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: max(200px, var(--fv-w));
-  height: var(--fv-h);
-  border-radius: 12px;
+  top: calc(var(--cover-top) + var(--cover) - var(--yt-min) - 10px);
+  left: calc(50% + var(--cover) / 2 - var(--yt-min) - 10px);
+  width: var(--yt-min);
+  height: var(--yt-min);
+  border-radius: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.14);
 }
 
-/* Hueco que reserva el sitio del vídeo dentro del mini-reproductor. */
+/* Hueco que reserva el alto del vídeo encima del mini-reproductor (a la izquierda se ve la página). */
 .dock-video-slot {
   position: relative;
   height: calc(var(--dock-video-h) + 8px);
@@ -1451,12 +1454,17 @@ img {
 
 .dock-video-slot__hide {
   position: absolute;
-  top: -40px;
-  right: 8px;
+  right: calc(var(--yt-min) + 16px);
+  bottom: 8px;
   z-index: 22;
   pointer-events: auto;
   background: rgba(23, 23, 27, 0.85);
   color: var(--text);
+}
+
+/* Con vídeo, el degradado del dock empieza en el mini-reproductor, no detrás del vídeo. */
+body.has-dock-video .dock {
+  background: linear-gradient(to bottom, rgba(14, 14, 16, 0) 0, rgba(14, 14, 16, 0) calc(var(--dock-video-h) - 20px), rgba(14, 14, 16, 0.92) calc(var(--dock-video-h) + 8px), var(--bg) calc(var(--dock-video-h) + 40px));
 }
 
 body.has-dock-video .main {
@@ -1467,13 +1475,19 @@ body.has-dock-video .toast-region {
   bottom: calc(var(--mini-h) + var(--tab-h) + var(--dock-video-h) + var(--safe-bottom) + 24px);
 }
 
-.full-video-slot {
+.full-cover {
   flex: none;
-  width: max(200px, var(--fv-w));
-  height: var(--fv-h);
+  width: var(--cover);
+  height: var(--cover);
   margin: 8px 0 0;
-  /* Centrado real aunque sea algo más ancho que el contenido (pantallas de 390 px). */
   align-self: center;
+}
+
+.full-cover .artwork {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
 }
 
 .fullplayer__head {
@@ -1498,7 +1512,11 @@ body.has-dock-video .toast-region {
   }
   .dock-video-slot__hide {
     top: calc(-1 * var(--dock-video-h) - 20px);
+    bottom: auto;
     right: 32px;
+  }
+  body.has-dock-video .dock {
+    background: linear-gradient(to bottom, rgba(14, 14, 16, 0) 0, rgba(14, 14, 16, 0.92) 28px, var(--bg) 60%);
   }
   body.has-dock-video .main {
     padding-bottom: calc(var(--mini-h) + var(--dock-video-h) + 60px);
