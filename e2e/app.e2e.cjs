@@ -98,7 +98,47 @@ const check = (name, ok, extra = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
 };
 
+// Supabase simulado: Auth (enlace por correo) y la tabla de bibliotecas (una fila).
+const sb = { otp: [], row: null, pushes: 0 };
+const SB_USER = { id: 'u1', email: 'yo@mile.app' };
+function supabase(req) {
+  const u = new URL(req.url());
+  const m = req.method();
+  const json = (status, body) => ({ status, body: body === undefined ? '' : JSON.stringify(body) });
+  if (m === 'OPTIONS') return json(204);
+  if (req.headers()['apikey'] !== 'test-anon') return json(401, { msg: 'Invalid API key' });
+  const body = req.postData() ? JSON.parse(req.postData()) : {};
+  const tokens = (n) => ({ access_token: `AT${n}`, refresh_token: `RT${n}`, expires_in: 3600, token_type: 'bearer', user: SB_USER });
+  switch (`${m} ${u.pathname}`) {
+    case 'POST /auth/v1/otp':
+      sb.otp.push({ email: body.email, redirect: u.searchParams.get('redirect_to') });
+      return json(200, {});
+    case 'GET /auth/v1/user':
+      return /^Bearer AT/.test(req.headers()['authorization'] || '') ? json(200, SB_USER) : json(401, { msg: 'bad jwt' });
+    case 'POST /auth/v1/verify':
+      return body.token_hash === 'goodtoken' ? json(200, tokens(2)) : json(403, { msg: 'Token has expired or is invalid' });
+    case 'POST /auth/v1/token':
+      return json(200, tokens(3));
+    case 'POST /auth/v1/logout':
+      return json(204);
+    case 'GET /rest/v1/libraries':
+      return json(200, sb.row ? [sb.row] : []);
+    case 'POST /rest/v1/libraries':
+      sb.row = { data: body.data, updated_at: body.updated_at };
+      sb.pushes++;
+      return json(201);
+    case 'DELETE /rest/v1/libraries':
+      sb.row = null;
+      return json(204);
+  }
+  return json(404, { msg: 'nf' });
+}
+
 async function setup(page) {
+  await page.route('https://test.supabase.co/**', (route) => {
+    const r = supabase(route.request());
+    route.fulfill({ status: r.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: r.body });
+  });
   await page.route('https://www.googleapis.com/youtube/v3/**', (route) => {
     const r = api(route.request().url());
     route.fulfill({ status: r.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(r.body) });
@@ -342,7 +382,7 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   check('Página de privacidad con enlaces a YouTube y Google', (await page.locator('a[href="https://www.youtube.com/t/terms"]').count()) > 0 && (await page.locator('a[href="https://policies.google.com/privacy"]').count()) > 0);
   await page.goto(BASE + '#/settings');
   await page.waitForSelector('.settings');
-  check('Ajustes accesibles', (await page.locator('text=Borrar mis datos').count()) === 1);
+  check('Ajustes accesibles', (await page.locator('button:has-text("Borrar mis datos")').count()) === 1);
 
   // Copia de seguridad: descargar, borrar todo e importar
   const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('button:has-text("Descargar copia")').click()]);
@@ -385,6 +425,54 @@ const box = (page, sel) => page.locator(sel).boundingBox();
     await page.waitForSelector('.update-banner');
   }
   check('Aviso de versión nueva', !hasSw || (await page.locator('.update-banner button:has-text("Actualizar")').count()) === 1, hasSw ? '' : 'sin service worker en esta prueba');
+
+  // Cuentas: entrar con el enlace del correo y sincronizar entre dispositivos
+  await page.goto(BASE + '#/settings');
+  await page.waitForSelector('.account');
+  await page.locator('.account input[type=email]').fill('yo@mile.app');
+  await page.locator('button:has-text("Enviar enlace")').click();
+  await page.waitForSelector('.account__sent');
+  check('Cuenta: pide el enlace por correo (vuelve a la app)', sb.otp.length === 1 && sb.otp[0].email === 'yo@mile.app' && sb.otp[0].redirect === BASE, JSON.stringify(sb.otp[0]));
+  await page.goto(BASE + '?vuelta=1#access_token=AT1&refresh_token=RT1&expires_in=3600&token_type=bearer&type=magiclink');
+  await page.waitForSelector('.account__who');
+  const who = await page.locator('.account__who').textContent();
+  for (let i = 0; i < 50 && !sb.row; i++) await page.waitForTimeout(100);
+  check('Cuenta: al volver del correo entra y sube la biblioteca', /yo@mile\.app/.test(who) && sb.row?.data?.library?.likedTracks?.length === 1 && sb.row.data.library.playlists.length === 2 && !/access_token/.test(page.url()), who);
+
+  const ctxB = await browser.newContext({ ...devices['iPhone 13'], locale: 'es-ES' });
+  const b = await ctxB.newPage();
+  b.on('pageerror', (e) => errors.push(e.message));
+  await setup(b);
+  await b.goto(BASE + '#/settings');
+  await b.waitForSelector('.account');
+  await b.locator('.account input[type=email]').fill('yo@mile.app');
+  await b.locator('button:has-text("Enviar enlace")').click();
+  await b.locator('#magic-link').fill('https://test.supabase.co/auth/v1/verify?token=caducado&type=magiclink&redirect_to=x');
+  await b.locator('.account__paste button[type=submit]').click();
+  await b.waitForSelector('.account .import-form__error');
+  check('Cuenta: enlace caducado da un error claro', /expired|invalid|caduc/i.test(await b.locator('.account .import-form__error').textContent()));
+  await b.locator('#magic-link').fill('https://test.supabase.co/auth/v1/verify?token=goodtoken&type=magiclink&redirect_to=x');
+  await b.locator('.account__paste button[type=submit]').click();
+  await b.waitForSelector('.account__who');
+  await b.waitForSelector('.account .hint:has-text("sincronizada")');
+  await b.goto(BASE + '#/library');
+  await b.waitForSelector('.my-pl');
+  check('Cuenta: otro móvil pegando el enlace recibe la biblioteca', (await b.locator('.my-pl:not(.my-pl--new)').count()) === 2 && /1 canción/.test(await b.locator('.liked-tile').textContent()));
+  await b.goto(BASE + '#/top/MX');
+  await b.waitForSelector('.list .track-row');
+  const pushesBefore = sb.pushes;
+  await b.locator('.list .track-row').nth(5).locator('.track-row__like').click();
+  for (let i = 0; i < 60 && sb.pushes === pushesBefore; i++) await b.waitForTimeout(100);
+  check('Cuenta: los cambios se suben solos', sb.row.data.library.likedTracks.length === 2, `pushes ${sb.pushes - pushesBefore}`);
+  await page.goto(BASE + '?otra=1#/library');
+  await page.waitForSelector('.liked-tile');
+  await page.waitForSelector('.liked-tile:has-text("2 canciones")', { timeout: 5000 }).catch(() => {});
+  check('Cuenta: el primer móvil recibe el cambio al abrir', /2 canciones/.test(await page.locator('.liked-tile').textContent()));
+  await b.goto(BASE + '#/settings');
+  await b.locator('button:has-text("Cerrar sesión")').click();
+  await b.waitForSelector('.account input[type=email]');
+  check('Cuenta: cerrar sesión', true);
+  await ctxB.close();
 
   // Escritorio
   const desk = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'es-ES' });

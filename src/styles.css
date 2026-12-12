@@ -2646,3 +2646,35 @@ body.no-scroll .toast-region {
   flex-wrap: wrap;
   margin-top: 18px;
 }
+
+/* ---------- Cuenta ---------- */
+
+.account__who {
+  margin: 4px 0;
+}
+
+.account__form {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.account__sent {
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.account__sent p {
+  margin: 0 0 6px;
+}
+
+.account__paste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--text-2);
+}

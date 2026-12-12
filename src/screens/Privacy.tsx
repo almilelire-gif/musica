@@ -31,10 +31,15 @@ export function PrivacyScreen() {
       <ul>
         <li>
           <strong>En tu dispositivo</strong> (almacenamiento local del navegador): tus me gusta, playlists, artistas seguidos, historial, cola de
-          reproducción, ajustes y una copia temporal de resultados de YouTube para ir más rápido. No salen de tu dispositivo.
+          reproducción, ajustes y una copia temporal de resultados de YouTube para ir más rápido.
+        </li>
+        <li>
+          <strong>En tu cuenta, solo si entras con tu correo</strong>: tu correo y una copia de tu biblioteca (me gusta, playlists, artistas,
+          historial y estadísticas de escucha), guardados en Supabase (servidores en la Unión Europea) para sincronizarlos entre tus dispositivos.
+          Nadie más puede leerlos. «Borrar mis datos» en Ajustes borra esa copia; para borrar también la cuenta, pídelo en GitHub.
         </li>
         <li>Los datos de YouTube guardados se actualizan cada 7 días; lo que ya no existe en YouTube se borra. La cola guardada caduca a los 30 días.</li>
-        <li>Mile no tiene cuentas de usuario, no usa cookies propias ni herramientas de seguimiento o publicidad.</li>
+        <li>Mile no usa cookies propias ni herramientas de seguimiento o publicidad, y no vende ni comparte tus datos.</li>
       </ul>
 
       <h2>Qué datos recibe Google</h2>

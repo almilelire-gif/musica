@@ -2,9 +2,19 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { registerServiceWorker } from './updates';
+import { consumeAuthRedirect, getSession } from './account/supabase';
+import { startSync } from './account/sync';
+import { player } from './player/usePlayer';
 import '@fontsource/big-shoulders-display/latin-700';
 import '@fontsource/big-shoulders-display/latin-800';
 import './styles.css';
+
+// Vuelta del enlace del correo (#access_token=…): se lee antes de arrancar el router.
+void consumeAuthRedirect().then((err) => {
+  if (err) player.notify(err);
+  else if (getSession()) player.notify('Has entrado. Sincronizando tu biblioteca…');
+});
+startSync();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

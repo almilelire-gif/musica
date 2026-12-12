@@ -79,6 +79,28 @@ export const stats = {
     listeners.forEach((fn) => fn());
   },
   get: () => data,
+  /** Une con otras estadísticas (sincronización): de cada mes se queda la versión con más escuchas. */
+  mergeFrom(inc: unknown) {
+    if (!inc || typeof inc !== 'object') return;
+    let changed = false;
+    const next = { ...data };
+    for (const [k, m] of Object.entries(inc as StatsData)) {
+      if (!/^\d{4}-\d{2}$/.test(k) || !m || typeof m.plays !== 'number' || typeof m.tracks !== 'object') continue;
+      if (!next[k] || m.plays > next[k].plays) {
+        next[k] = m;
+        changed = true;
+      }
+    }
+    if (changed) {
+      data = next;
+      save();
+      listeners.forEach((fn) => fn());
+    }
+  },
+  subscribe(fn: () => void) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  },
   /** Añade los meses de una copia que aquí no existan. */
   importMonths(inc: unknown) {
     if (!inc || typeof inc !== 'object') return;

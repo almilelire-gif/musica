@@ -5,6 +5,8 @@ import { library } from '../library/store';
 import { searches } from '../library/searches';
 import { stats } from '../library/stats';
 import { SHORTCUTS } from '../components/shortcuts';
+import { AccountSection } from '../components/AccountSection';
+import { deleteAccountData } from '../account/sync';
 import { player } from '../player/usePlayer';
 import { setRegion, useRegion } from '../settings';
 import { BackButton } from './PageHeader';
@@ -39,7 +41,13 @@ export function SettingsScreen() {
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  const clearAll = () => {
+  const clearAll = async () => {
+    try {
+      await deleteAccountData();
+    } catch {
+      player.notify('No se pudo borrar la copia de tu cuenta. Revisa la conexión.');
+      return;
+    }
     library.clearAll();
     searches.clear();
     stats.clear();
@@ -57,6 +65,8 @@ export function SettingsScreen() {
       <BackButton />
       <h1 className="page__title">Ajustes</h1>
 
+      <AccountSection />
+
       <section className="settings__group">
         <h2 className="section__title">País</h2>
         <p className="hint">Para las listas de lo más escuchado y los resultados de búsqueda.</p>
@@ -71,7 +81,7 @@ export function SettingsScreen() {
 
       <section className="settings__group">
         <h2 className="section__title">Tus datos</h2>
-        <p className="hint">Tus me gusta, playlists e historial se guardan solo en este dispositivo. Descarga una copia para pasarlos a otro móvil u ordenador.</p>
+        <p className="hint">Tus me gusta, playlists e historial se guardan en este dispositivo (y en tu cuenta si has entrado). También puedes descargar una copia. «Borrar mis datos» los borra de aquí y de tu cuenta.</p>
         <div className="settings__row">
           <button className="btn" onClick={exportBackup}>
             Descargar copia
@@ -83,7 +93,7 @@ export function SettingsScreen() {
         </div>
         {confirm ? (
           <div className="settings__row">
-            <button className="btn btn--danger" onClick={clearAll}>
+            <button className="btn btn--danger" onClick={() => void clearAll()}>
               Sí, borrarlo todo
             </button>
             <button className="btn" onClick={() => setConfirm(false)}>

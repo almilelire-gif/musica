@@ -148,6 +148,8 @@ export const library = {
   patch: (next: Partial<LibraryData>) => set({ ...data, ...next }),
   /** Borra toda la biblioteca de este dispositivo. */
   clearAll: () => set({ ...empty, refreshedAt: Date.now() }),
+  /** Sustituye toda la biblioteca (sincronización con la cuenta). */
+  replace: (next: LibraryData) => set({ ...next, refreshedAt: data.refreshedAt }),
   /** Copia de seguridad: todo lo de la biblioteca en un objeto serializable. */
   exportData: () => ({ app: 'mile', version: 1, exportedAt: new Date().toISOString(), library: data }),
   /** Importa una copia; devuelve cuántas cosas nuevas se añadieron. */
