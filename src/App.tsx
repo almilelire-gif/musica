@@ -25,6 +25,7 @@ import { SettingsScreen } from './screens/Settings';
 import { refreshLibraryIfDue } from './library/refresh';
 import { useShortcuts } from './components/shortcuts';
 import { UpdateBanner } from './components/UpdateBanner';
+import { PocketMode } from './components/PocketMode';
 import { LogoMark } from './components/Logo';
 
 const NAV = [
@@ -111,6 +112,7 @@ function Shell() {
       <PlaylistPicker />
       <Toast />
       <UpdateBanner />
+      <PocketMode />
     </div>
   );
 }

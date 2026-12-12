@@ -28,6 +28,8 @@ Los logotipos están en [`brand/`](brand/): versión naranja (icono de la app), 
 - Pantallas de playlist y de artista (lo último que ha subido y sus playlists).
 - Reproductor: portada grande con el vídeo de YouTube (200×200) en su esquina, aleatorio, repetir (todo / una), cola editable y temporizador de apagado.
 - Me gusta en cualquier canción.
+- Modo bolsillo: pantalla negra con el vídeo visible y toques bloqueados, para llevar el móvil en el bolsillo con la música sonando (sin bloquearlo).
+- Cuenta con tu correo (sin contraseña) para sincronizar la biblioteca entre dispositivos.
 - Hecho para ti: mezclas de los artistas que más escuchas, novedades de tus artistas y radio a partir de cualquier canción (menú ···).
 - «Tu mes en musica»: minutos, artistas y canciones que más has escuchado (calculado en el dispositivo), con opción de crear una playlist o compartirlo.
 - Playlists propias: crear, añadir desde el menú ··· de cualquier canción, guardar la cola, renombrar, ordenar, borrar, compartir con un enlace y copiar o importar playlists de YouTube.
@@ -38,7 +40,7 @@ Los logotipos están en [`brand/`](brand/): versión naranja (icono de la app), 
 
 ## Limitaciones
 
-- **En iPhone la música se para al bloquear la pantalla o cambiar de app.** Escuchar en segundo plano es de YouTube Premium. Detalles en [docs/ios-audio.md](docs/ios-audio.md).
+- **En iPhone la música se para al bloquear la pantalla o cambiar de app.** Escuchar en segundo plano es de YouTube Premium. Detalles en [docs/ios-audio.md](docs/ios-audio.md); alternativas legales en [docs/audio-alternativas.md](docs/audio-alternativas.md). Para llevarlo en el bolsillo, usa el modo bolsillo.
 - **Cupo diario compartido:** unas 90–100 búsquedas nuevas al día entre todos los usuarios (las listas, playlists y artistas gastan muy poco, y los resultados se guardan en el dispositivo). Se renueva a las 9:00, hora de España.
 
 ## Instalar en iPhone

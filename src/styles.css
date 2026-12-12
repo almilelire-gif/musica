@@ -2678,3 +2678,151 @@ body.no-scroll .toast-region {
   font-size: 14px;
   color: var(--text-2);
 }
+
+/* ---------- Modo bolsillo ----------
+   Negro puro (en OLED esos píxeles van apagados), vídeo visible y sin atenuar,
+   y el resto de la pantalla bloqueada a toques. */
+
+body.pocket-on {
+  overflow: hidden;
+}
+
+.pocket {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(var(--safe-top) + 12vh) 24px calc(var(--safe-bottom) + 24px);
+  background: #000;
+  color: #5c5c5c;
+  text-align: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+/* Hueco del vídeo; el reproductor se coloca encima. */
+.pocket__video-slot {
+  flex: none;
+  width: var(--yt-min);
+  height: var(--yt-min);
+}
+
+.yt-stage--pocket {
+  z-index: 85;
+  top: calc(var(--safe-top) + 12vh);
+  left: calc(50% - var(--yt-min) / 2);
+  width: var(--yt-min);
+  height: var(--yt-min);
+  border-radius: 12px;
+  box-shadow: none;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.pocket__info {
+  margin-top: 28px;
+  max-width: min(100%, 34ch);
+}
+
+.pocket__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  color: #6e6e6e;
+  overflow-wrap: anywhere;
+}
+
+.pocket__artist {
+  margin: 6px 0 0;
+  font-size: 15px;
+  color: #4d4d4d;
+}
+
+.pocket__resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid #333;
+  color: #9a9a9a;
+  font-weight: 700;
+}
+
+.pocket__help {
+  margin-top: auto;
+  max-width: 36ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #8a8a8a;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.pocket__help p {
+  margin: 0 0 18px;
+}
+
+.pocket--hint .pocket__help {
+  opacity: 1;
+}
+
+.pocket__exit {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  color: #6a6a6a;
+  font-size: 13px;
+  font-weight: 650;
+  touch-action: none;
+}
+
+@property --pocket-p {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+.pocket__ring {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid #2b2b2b;
+  background: conic-gradient(#3a3a3a var(--pocket-p), transparent 0);
+}
+
+.pocket__exit.is-holding .pocket__ring {
+  animation: pocket-hold var(--hold) linear forwards;
+}
+
+@keyframes pocket-hold {
+  to {
+    --pocket-p: 100%;
+  }
+}
+
+.pocket__exit-label {
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.pocket--hint .pocket__exit-label,
+.pocket__exit.is-holding .pocket__exit-label {
+  opacity: 1;
+}
+
+.pocket__exit:focus-visible .pocket__ring {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

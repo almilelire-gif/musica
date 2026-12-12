@@ -10,9 +10,11 @@ interface UiState {
   dockCollapsed: boolean;
   /** Hoja "Añadir a playlist": canciones a añadir (vacío = solo crear una playlist nueva). */
   picker: { tracks: Track[]; suggestedName?: string } | null;
+  /** «Modo bolsillo»: pantalla negra, vídeo visible y toques bloqueados. */
+  pocket: boolean;
 }
 
-let state: UiState = { playerOpen: false, playerTab: 'now', menuTrack: null, dockCollapsed: false, picker: null };
+let state: UiState = { playerOpen: false, playerTab: 'now', menuTrack: null, dockCollapsed: false, picker: null, pocket: false };
 const listeners = new Set<() => void>();
 const set = (patch: Partial<UiState>) => {
   state = { ...state, ...patch };
@@ -28,6 +30,8 @@ export const ui = {
   setDockCollapsed: (v: boolean) => set({ dockCollapsed: v }),
   openPicker: (tracks: Track[], suggestedName?: string) => set({ picker: { tracks, suggestedName }, menuTrack: null }),
   closePicker: () => set({ picker: null }),
+  openPocket: () => set({ pocket: true, menuTrack: null, picker: null }),
+  closePocket: () => set({ pocket: false }),
   get: () => state,
 };
 
