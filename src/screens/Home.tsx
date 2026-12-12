@@ -109,7 +109,9 @@ export function Home() {
         <ChartShelf key={r} region={r} title={`Lo más escuchado en ${regionLabel(r)}`} exclude={[...(main ?? []), ...(i > 0 ? first ?? [] : [])]} />
       ))}
 
-      <p className="credit">Música y vídeos de YouTube. Musica no aloja ningún archivo.</p>
+      <p className="credit">
+        Música y vídeos de YouTube. Musica no aloja ningún archivo. <Link to="/privacy">Privacidad y condiciones</Link> · <Link to="/settings">Ajustes</Link>
+      </p>
     </div>
   );
 }

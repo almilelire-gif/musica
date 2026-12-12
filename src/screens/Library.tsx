@@ -15,7 +15,12 @@ export function LibraryScreen() {
 
   return (
     <div className="page">
-      <h1 className="page__title">Tu biblioteca</h1>
+      <div className="page__head">
+        <h1 className="page__title">Tu biblioteca</h1>
+        <Link to="/settings" className="link-btn">
+          Ajustes
+        </Link>
+      </div>
       <p className="hint">Se guarda en este dispositivo y navegador.</p>
 
       <Link to="/liked" className="liked-tile">

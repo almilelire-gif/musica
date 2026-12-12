@@ -1,0 +1,269 @@
+// Prueba de extremo a extremo con la API de YouTube y su reproductor SIMULADOS (mismo formato que la API v3).
+// No gasta cupo ni necesita red. Uso: npm run e2e   (compila con una clave falsa en dist-e2e y abre Chromium)
+const { chromium, devices } = require('playwright');
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+
+const ROOT = path.join(__dirname, '..', 'dist-e2e');
+const PORT = 4179;
+const BASE = `http://localhost:${PORT}/`;
+const OUT = path.join(__dirname, 'shots');
+fs.mkdirSync(OUT, { recursive: true });
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const server = http
+  .createServer((req, res) => {
+    let file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+    if (file.endsWith('/')) file += 'index.html';
+    fs.readFile(file, (err, body) => {
+      if (err) return res.writeHead(404).end();
+      res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }).end(body);
+    });
+  })
+  .listen(PORT);
+
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkqK+vBwAEGgGHyE8V0wAAAABJRU5ErkJggg==', 'base64');
+const thumbs = (id) => ({ default: { url: `https://i.ytimg.com/vi/${id}/default.jpg` }, medium: { url: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` }, high: { url: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` } });
+const video = (id, n, extra = {}) => ({
+  id,
+  snippet: { title: `Artista ${n} - Canción ${n} (Video Oficial)`, channelTitle: `Artista ${n}`, channelId: `UC${n}`, thumbnails: thumbs(id), liveBroadcastContent: 'none' },
+  contentDetails: { duration: 'PT3M10S' },
+  status: { embeddable: true, privacyStatus: 'public' },
+  ...extra,
+});
+// v3 = vídeo que el propietario no deja integrar (el reproductor da error 150)
+const ALL = Array.from({ length: 40 }, (_, i) => video(i === 2 ? 'blocked3' : `vid${i + 1}`, i + 1));
+const byId = new Map(ALL.map((v) => [v.id, v]));
+const channel = (id) => ({ id, snippet: { title: `Artista ${id.slice(2)}`, description: 'Canal oficial.', thumbnails: thumbs(id) }, statistics: { subscriberCount: '1250000', videoCount: '42' }, contentDetails: { relatedPlaylists: { uploads: `UU${id.slice(2)}` } } });
+const playlist = (id) => ({ id, snippet: { title: `Playlist ${id}`, channelTitle: 'Artista 1', channelId: 'UC1', thumbnails: thumbs(id) }, contentDetails: { itemCount: 20 } });
+
+const calls = { search: 0, other: 0, queries: [] };
+
+function api(url) {
+  const u = new URL(url);
+  const p = u.pathname.replace('/youtube/v3', '');
+  const q = Object.fromEntries(u.searchParams);
+  if (q.key !== 'test-key') return { status: 400, body: { error: { message: 'API key not valid', errors: [{ reason: 'keyInvalid' }] } } };
+  if (p === '/search') {
+    calls.search++;
+    calls.queries.push(q.q);
+    if (q.q === 'agotado') return { status: 403, body: { error: { code: 403, message: 'quota', errors: [{ reason: 'quotaExceeded' }] } } };
+    if (q.type === 'playlist') return { status: 200, body: { items: ['PLa', 'PLb', 'PLc'].map((id) => ({ id: { kind: 'youtube#playlist', playlistId: id } })) } };
+    return { status: 200, body: { items: ALL.slice(5, 30).map((v) => ({ id: { kind: 'youtube#video', videoId: v.id } })) } };
+  }
+  calls.other++;
+  if (p === '/videos' && q.chart === 'mostPopular') {
+    const off = { ES: 0, PR: 4, MX: 8, CO: 12, US: 16, AR: 20 }[q.regionCode] ?? 0;
+    const list = off === 0 ? ALL.slice(0, 30) : ALL.slice(off + 3, off + 33).filter((v) => v.id !== 'blocked3');
+    return { status: 200, body: { items: list } };
+  }
+  if (p === '/videos') return { status: 200, body: { items: q.id.split(',').map((id) => byId.get(id)).filter(Boolean) } };
+  if (p === '/channels') return { status: 200, body: { items: q.id.split(',').map(channel) } };
+  if (p === '/playlists' && q.id) return { status: 200, body: { items: q.id.split(',').map(playlist) } };
+  if (p === '/playlists') return { status: 200, body: { items: [playlist('PLx')] } };
+  if (p === '/playlistItems') return { status: 200, body: { items: ALL.slice(10, 25).map((v) => ({ contentDetails: { videoId: v.id } })) } };
+  return { status: 404, body: { error: { message: 'nf' } } };
+}
+
+// Reproductor de YouTube simulado: vídeos de 3 s; "blocked3" da error 150.
+const FAKE_YT = `
+(function(){
+  function Player(el, opts){
+    var self=this; this.opts=opts; this.state=-1; this.t=0; this.d=0; this.vid=null;
+    var box=document.createElement('div'); box.className='fake-yt'; box.style.cssText='width:100%;height:100%;background:#334;color:#fff;display:flex;align-items:center;justify-content:center;font:14px sans-serif';
+    box.textContent='[reproductor YouTube simulado]'; el.appendChild(box); this.box=box;
+    setTimeout(function(){ opts.events.onReady && opts.events.onReady({target:self}); }, 50);
+  }
+  Player.prototype._set=function(s){ this.state=s; this.opts.events.onStateChange && this.opts.events.onStateChange({data:s}); };
+  Player.prototype._tick=function(){ var self=this; clearInterval(this.iv); this.iv=setInterval(function(){ if(self.state!==1) return; self.t+=0.1; if(self.t>=self.d){ clearInterval(self.iv); self.t=self.d; self._set(0);} },100); };
+  Player.prototype.loadVideoById=function(o){ var self=this; this.vid=o.videoId; this.t=o.startSeconds||0; this.d=3; this.box.textContent='▶ '+o.videoId; window.__ytLoads=(window.__ytLoads||[]).concat(o.videoId);
+    self._set(-1);
+    if(o.videoId==='blocked3'){ setTimeout(function(){ self.opts.events.onError({data:150}); },100); return; }
+    setTimeout(function(){ self._set(3); setTimeout(function(){ self._set(1); self._tick(); },100); },100); };
+  Player.prototype.cueVideoById=function(o){ this.vid=o.videoId; this.t=o.startSeconds||0; this.d=3; this._set(5); };
+  Player.prototype.playVideo=function(){ this._set(1); this._tick(); };
+  Player.prototype.pauseVideo=function(){ if(this.state===1||this.state===3) this._set(2); };
+  Player.prototype.seekTo=function(s){ this.t=s; };
+  Player.prototype.getCurrentTime=function(){ return this.t; };
+  Player.prototype.getDuration=function(){ return this.d; };
+  Player.prototype.getPlayerState=function(){ return this.state; };
+  window.YT={Player:Player};
+  window.onYouTubeIframeAPIReady && window.onYouTubeIframeAPIReady();
+})();`;
+
+const results = [];
+const check = (name, ok, extra = '') => {
+  results.push({ name, ok });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
+};
+
+async function setup(page) {
+  await page.route('https://www.googleapis.com/youtube/v3/**', (route) => {
+    const r = api(route.request().url());
+    route.fulfill({ status: r.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(r.body) });
+  });
+  await page.route('https://www.youtube.com/iframe_api', (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: FAKE_YT }));
+  await page.route(/i\.ytimg\.com|yt3\.ggpht\.com|googleusercontent/, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }));
+}
+
+const box = (page, sel) => page.locator(sel).boundingBox();
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, locale: 'es-ES' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await setup(page);
+
+  await page.goto(BASE);
+  await page.waitForSelector('.card__title', { timeout: 15000 });
+  await page.waitForTimeout(500);
+  check('Inicio: lo más escuchado en España', (await page.locator('section:has-text("Lo más escuchado en España") .card').count()) === 20);
+  check('Inicio: otros países (PR y MX)', (await page.locator('section:has-text("Puerto Rico") .card').count()) > 0 && (await page.locator('section:has-text("México") .card').count()) > 0);
+  check('Títulos limpios (sin "Video Oficial")', (await page.locator('.card__title').first().textContent()).trim() === 'Canción 1');
+  await page.screenshot({ path: `${OUT}/01-home.png` });
+
+  // Reproducir
+  await page.locator('section:has-text("Lo más escuchado en España") .card').first().click();
+  await page.waitForFunction(() => document.querySelector('.mini__title')?.textContent === 'Canción 1');
+  await page.waitForFunction(() => window.__ytLoads && window.__ytLoads[0] === 'vid1');
+  const stage = await box(page, '.yt-stage');
+  const cls = await page.locator('.yt-stage').getAttribute('class');
+  check('Mini: vídeo 200×200 en la esquina derecha', cls.includes('yt-stage--dock') && stage.width >= 200 && stage.height >= 200 && stage.x > 150, `${Math.round(stage.width)}×${Math.round(stage.height)}`);
+  check('Artista separado del título', (await page.locator('.mini__artist').textContent()) === 'Artista 1');
+  const ms = await page.evaluate(() => ({ t: navigator.mediaSession.metadata?.title, s: navigator.mediaSession.playbackState }));
+  check('Media Session con metadatos', ms.t === 'Canción 1' && ms.s === 'playing', JSON.stringify(ms));
+  await page.screenshot({ path: `${OUT}/02-playing-dock.png` });
+
+  // Paso automático y salto del vídeo no integrable
+  await page.waitForFunction(() => document.querySelector('.mini__title')?.textContent === 'Canción 2', null, { timeout: 8000 });
+  check('Al terminar pasa sola a la siguiente', true);
+  await page.waitForFunction(() => document.querySelector('.mini__title')?.textContent === 'Canción 4', null, { timeout: 10000 });
+  check('Un vídeo no integrable se salta solo', (await page.evaluate(() => window.__ytLoads.join(','))).startsWith('vid1,vid2,blocked3,vid4'));
+
+  // Pantalla completa
+  await page.locator('.mini__info').click();
+  await page.waitForSelector('.fullplayer');
+  await page.waitForTimeout(400);
+  const slot = await box(page, '.full-cover');
+  const st2 = await box(page, '.yt-stage');
+  const aligned = Math.abs(slot.x + slot.width - 10 - (st2.x + st2.width)) < 3 && Math.abs(slot.y + slot.height - 10 - (st2.y + st2.height)) < 3 && st2.width >= 200;
+  const coverOk = (await page.locator('.full-cover img').count()) === 1 && slot.width >= 240;
+  check('Sonando: portada grande y vídeo 200×200 en su esquina', aligned && coverOk && st2.height >= 200, `slot ${Math.round(slot.x)},${Math.round(slot.y)} ${Math.round(slot.width)}×${Math.round(slot.height)} / vídeo ${Math.round(st2.x)},${Math.round(st2.y)} ${Math.round(st2.width)}×${Math.round(st2.height)}`);
+  await page.screenshot({ path: `${OUT}/03-full.png` });
+  await page.locator('.seg button:has-text("Cola")').click();
+  await page.screenshot({ path: `${OUT}/04-queue.png` });
+  await page.locator('button[aria-label="Cerrar reproductor"]').click();
+
+  // Recoger el vídeo pausa
+  await page.locator('.dock-video-slot__hide').click();
+  await page.waitForTimeout(300);
+  const paused = await page.locator('.mini__play[aria-label="Reproducir"]').count();
+  check('Ocultar el vídeo pausa la música', paused === 1 && (await page.locator('.yt-stage').getAttribute('class')).includes('hidden'));
+  await page.locator('.mini__play').click();
+  await page.waitForTimeout(500);
+  check('Play vuelve a mostrar el vídeo y suena', (await page.locator('.yt-stage').getAttribute('class')).includes('dock') && (await page.locator('.mini__play[aria-label="Pausar"]').count()) === 1);
+
+  // Búsqueda: escribir no gasta cupo; enviar sí
+  await page.locator('.tabbar a:has-text("Buscar")').click();
+  const before = calls.search;
+  await page.locator('.searchbox input').fill('reggaeton nuevo');
+  await page.waitForTimeout(800);
+  check('Escribir no lanza búsquedas (ahorra cupo)', calls.search === before);
+  await page.locator('.searchbox__go').click();
+  await page.waitForSelector('section:has-text("Canciones") .track-row');
+  check('Buscar devuelve canciones y artistas', (await page.locator('section:has-text("Canciones") .track-row').count()) > 10 && (await page.locator('section:has-text("Artistas") .card').count()) > 0);
+  await page.screenshot({ path: `${OUT}/05-search.png` });
+  await page.locator('.search-tabs button:has-text("Playlists")').click();
+  await page.waitForSelector('.grid .card');
+  check('Pestaña de playlists', (await page.locator('.grid .card').count()) === 3);
+
+  // Caché: repetir la búsqueda tras recargar no gasta cupo
+  const s1 = calls.search;
+  await page.reload();
+  await page.waitForSelector('.grid .card');
+  await page.locator('.search-tabs button:has-text("Canciones")').click();
+  await page.waitForSelector('section:has-text("Canciones") .track-row');
+  check('Búsquedas repetidas salen de la caché', calls.search === s1, `búsquedas: ${calls.search}`);
+
+  // Cupo agotado
+  await page.locator('.searchbox input').fill('agotado');
+  await page.locator('.searchbox__go').click();
+  await page.waitForSelector('.state--error');
+  check('Mensaje claro si se agota el cupo', /cupo diario/.test(await page.locator('.state--error').textContent()));
+
+  // Género, artista, playlist, top
+  await page.goto(BASE + '#/genre/reggaeton');
+  await page.waitForSelector('.list .track-row');
+  check('Género Reggaetón', (await page.locator('.list .track-row').count()) > 10);
+  await page.locator('section:has-text("Artistas") .card').first().click();
+  await page.waitForSelector('.page--artist .list .track-row');
+  check('Página de artista con sus vídeos', (await page.locator('.page--artist .list .track-row').count()) > 3);
+  await page.screenshot({ path: `${OUT}/06-artist.png` });
+  await page.goto(BASE + '#/playlist/PLa');
+  await page.waitForSelector('.list .track-row');
+  check('Página de playlist', (await page.locator('.list .track-row').count()) > 3);
+  await page.goto(BASE + '#/top/MX');
+  await page.waitForSelector('.list .track-row');
+  check('Top 50 por país', (await page.locator('.list .track-row').count()) >= 29);
+
+  // Me gusta desde la lista
+  const rows = page.locator('.list .track-row');
+  const t1 = (await rows.nth(0).locator('.track-row__title').textContent()).trim();
+  const t2 = (await rows.nth(1).locator('.track-row__title').textContent()).trim();
+  await rows.nth(0).locator('.track-row__like').click();
+  await rows.nth(1).locator('.track-row__like').click();
+  const toast = await page.locator('.toast').textContent().catch(() => '');
+  const pressed = await rows.nth(0).locator('.track-row__like').getAttribute('aria-pressed');
+  check('Me gusta en cada canción (con aviso)', pressed === 'true' && /Tus me gusta/.test(toast), toast);
+  await page.goto(BASE + '#/liked');
+  await page.waitForSelector('.list .track-row');
+  const liked = await page.locator('.list .track-row__title').allTextContents();
+  check('Aparecen en Tus me gusta (la última primero)', liked.length === 2 && liked[0].trim() === t2 && liked[1].trim() === t1, liked.join(' / '));
+  await page.goto(BASE);
+  await page.waitForSelector('.liked-tile--home');
+  check('Acceso a Tus me gusta en Inicio', /2 canciones/.test(await page.locator('.liked-tile--home').textContent()));
+  await page.goto(BASE + '#/liked');
+  await page.waitForSelector('.list .track-row');
+  await page.locator('.list .track-row').first().locator('.track-row__like').click();
+  check('Quitar me gusta', (await page.locator('.list .track-row').count()) === 1);
+
+  // Privacidad y ajustes (requisito de la API de YouTube)
+  await page.goto(BASE + '#/privacy');
+  await page.waitForSelector('.prose');
+  check('Página de privacidad con enlaces a YouTube y Google', (await page.locator('a[href="https://www.youtube.com/t/terms"]').count()) > 0 && (await page.locator('a[href="https://policies.google.com/privacy"]').count()) > 0);
+  await page.goto(BASE + '#/settings');
+  await page.waitForSelector('.settings');
+  check('Ajustes accesibles', (await page.locator('text=Borrar mis datos').count()) === 1);
+
+  // Restaurar tras recargar
+  await page.reload();
+  await page.waitForSelector('.mini');
+  check('La cola se restaura tras recargar (en pausa)', (await page.locator('.mini__play[aria-label="Reproducir"]').count()) === 1);
+
+  // Escritorio
+  const desk = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'es-ES' });
+  await setup(desk);
+  await desk.goto(BASE);
+  await desk.waitForSelector('.card__title');
+  await desk.locator('section:has-text("España") .card').first().click();
+  await desk.waitForTimeout(600);
+  const dbox = await box(desk, '.yt-stage');
+  check('Escritorio: vídeo flotante ≥200×200', dbox.width >= 200 && dbox.height >= 200, `${Math.round(dbox.width)}×${Math.round(dbox.height)}`);
+  await desk.screenshot({ path: `${OUT}/07-desktop.png` });
+
+  check('Sin errores de JavaScript', errors.filter((e) => !/Failed to load resource/.test(e)).length === 0, errors.slice(0, 4).join(' | '));
+  console.log(`llamadas: búsquedas=${calls.search} (consultas: ${calls.queries.join(' / ')}), otras=${calls.other}`);
+  await browser.close();
+  server.close();
+  const failed = results.filter((r) => !r.ok).length;
+  console.log(`\n${results.length - failed}/${results.length} OK`);
+  process.exit(failed ? 1 : 0);
+})().catch((e) => {
+  console.error('ERROR', e);
+  server.close();
+  process.exit(2);
+});

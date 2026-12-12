@@ -16,6 +16,9 @@ import { LibraryScreen, LikedScreen } from './screens/Library';
 import { PlaylistScreen } from './screens/Playlist';
 import { Search } from './screens/Search';
 import { EmptyState } from './components/States';
+import { PrivacyScreen } from './screens/Privacy';
+import { SettingsScreen } from './screens/Settings';
+import { refreshLibraryIfDue } from './library/refresh';
 
 const NAV = [
   { to: '/', label: 'Inicio', Icon: IconHome, end: true },
@@ -48,6 +51,11 @@ function ScrollReset({ target }: { target: React.RefObject<HTMLElement | null> }
 
 function Shell() {
   const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // Refresca los datos de YouTube guardados (como mucho una vez cada 7 días).
+    const id = window.setTimeout(() => void refreshLibraryIfDue(), 4000);
+    return () => window.clearTimeout(id);
+  }, []);
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -68,6 +76,8 @@ function Shell() {
           <Route path="/playlist/:id" element={<PlaylistScreen />} />
           <Route path="/artist/:id" element={<ArtistScreen />} />
           <Route path="/genre/:genre" element={<GenreScreen />} />
+          <Route path="/settings" element={<SettingsScreen />} />
+          <Route path="/privacy" element={<PrivacyScreen />} />
           <Route path="*" element={<div className="page"><EmptyState title="Página no encontrada" /></div>} />
         </Routes>
       </main>

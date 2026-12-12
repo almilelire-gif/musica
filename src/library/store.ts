@@ -13,6 +13,8 @@ export interface LibraryData {
   savedPlaylists: Playlist[];
   followedArtists: Artist[];
   recents: Track[];
+  /** Última vez que se refrescaron los datos de YouTube guardados (ms). */
+  refreshedAt?: number;
 }
 
 const empty: LibraryData = { likedTracks: [], savedPlaylists: [], followedArtists: [], recents: [] };
@@ -27,6 +29,7 @@ function load(): LibraryData {
       savedPlaylists: Array.isArray(d.savedPlaylists) ? d.savedPlaylists : [],
       followedArtists: Array.isArray(d.followedArtists) ? d.followedArtists : [],
       recents: Array.isArray(d.recents) ? d.recents : [],
+      refreshedAt: typeof d.refreshedAt === 'number' ? d.refreshedAt : Date.now(),
     };
   } catch {
     return empty;
@@ -73,6 +76,10 @@ export const library = {
     // La misma canción en otra versión (letra, visualizer…) tampoco se repite en el historial.
     set({ ...data, recents: [t, ...data.recents.filter((x) => x.id !== t.id && songKey(x) !== songKey(t))].slice(0, MAX_RECENTS) }),
   clearRecents: () => set({ ...data, recents: [] }),
+  /** Sustituye partes de la biblioteca (refresco de datos, importaciones…). */
+  patch: (next: Partial<LibraryData>) => set({ ...data, ...next }),
+  /** Borra toda la biblioteca de este dispositivo. */
+  clearAll: () => set({ ...empty, refreshedAt: Date.now() }),
 };
 
 export function useLibrary(): LibraryData {

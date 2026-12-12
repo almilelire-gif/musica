@@ -285,6 +285,25 @@ export interface SearchResult {
 }
 
 export const youtube = {
+  /** Datos actuales de vídeos guardados (1 unidad por cada 50). Los que ya no existen no vuelven. */
+  refreshTracks: async (ids: string[], signal?: AbortSignal): Promise<Map<string, Track>> => {
+    const list = await videosByIds(ids, signal);
+    return new Map(list.map((t) => [t.id, t]));
+  },
+  refreshArtists: async (ids: string[], signal?: AbortSignal): Promise<Map<string, Artist>> => {
+    const out = new Map<string, Artist>();
+    for (const part of chunk([...new Set(ids)], 50)) for (const a of await channelsByIds(part, signal)) out.set(a.id, a);
+    return out;
+  },
+  refreshPlaylists: async (ids: string[], signal?: AbortSignal): Promise<Map<string, Playlist>> => {
+    const out = new Map<string, Playlist>();
+    for (const part of chunk([...new Set(ids)], 50)) {
+      const res = await get<{ items: Json[] }>('/playlists', { part: 'snippet,contentDetails', id: part.join(','), maxResults: 50 }, signal);
+      for (const p of res.items ?? []) out.set(p.id, toPlaylist(p));
+    }
+    return out;
+  },
+
   /** Vídeos musicales más vistos del momento en un país (1 unidad). */
   chart: async (region: string, signal?: AbortSignal): Promise<Track[]> => {
     const res = await get<{ items: Json[] }>('/videos', { part: VIDEO_PARTS, chart: 'mostPopular', videoCategoryId: 10, regionCode: region, maxResults: 50 }, signal);

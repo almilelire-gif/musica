@@ -479,6 +479,7 @@ export class PlayerEngine {
           position: this.pendingPosition,
           shuffle: this.shuffle,
           repeat: this.repeat,
+          savedAt: now,
         }),
       );
     } catch {
@@ -493,6 +494,11 @@ export class PlayerEngine {
       if (!raw) return;
       const s = JSON.parse(raw);
       if (!Array.isArray(s.queue) || !s.queue.length) return;
+      // Normas de la API de YouTube: no guardar sus datos más de 30 días sin refrescarlos.
+      if (typeof s.savedAt === 'number' && Date.now() - s.savedAt > 30 * 24 * 3600 * 1000) {
+        this.storage.removeItem(STORAGE_KEY);
+        return;
+      }
       this.queue = s.queue;
       const orig = Array.isArray(s.originalIdx) ? (s.originalIdx as number[]).map((i) => this.queue[i]).filter(Boolean) : [];
       this.originalQueue = orig.length === this.queue.length ? orig : this.queue.slice();

@@ -26,6 +26,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Prueba de extremo a extremo con YouTube simulado (no gasta cupo).
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
       - run: npm run build
         env:
           # Clave de la API de YouTube (secreto del repositorio). Sin ella, la app muestra cómo configurarla.
