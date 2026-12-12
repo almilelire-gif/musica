@@ -429,7 +429,7 @@ export class PlayerEngine {
       art.large && art.large !== art.medium && { src: art.large, sizes: '1280x720', type: 'image/jpeg' },
     ].filter(Boolean) as MediaImage[];
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist.name, album: 'Musica', artwork });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist.name, album: 'Mile', artwork });
     } catch {
       /* ignorar */
     }

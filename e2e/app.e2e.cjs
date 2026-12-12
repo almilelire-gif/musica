@@ -349,7 +349,7 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   const backupPath = path.join(OUT, 'copia.json');
   await dl.saveAs(backupPath);
   const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
-  check('Descargar copia con me gusta y playlists', backup.app === 'musica' && backup.library.likedTracks.length === 1 && backup.library.playlists.length === 2, dl.suggestedFilename());
+  check('Descargar copia con me gusta y playlists', backup.app === 'mile' && backup.library.likedTracks.length === 1 && backup.library.playlists.length === 2, dl.suggestedFilename());
   await page.locator('button:has-text("Borrar mis datos")').click();
   await page.locator('button:has-text("Sí, borrarlo todo")').click();
   await page.locator('input[type=file]').setInputFiles(backupPath);

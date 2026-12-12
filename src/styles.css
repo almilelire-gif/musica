@@ -1722,9 +1722,19 @@ body {
 
 .wordmark {
   flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   font-size: 34px;
   font-weight: 800;
   line-height: 1;
+}
+
+.wordmark__logo {
+  flex: none;
+  /* El naranja del logotipo de Mile (degradado aproximado con un color sólido a este tamaño). */
+  color: #ff6a3d;
+  filter: drop-shadow(0 0 10px rgba(255, 84, 54, 0.45));
 }
 
 .wordmark__dot {

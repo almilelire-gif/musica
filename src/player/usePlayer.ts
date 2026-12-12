@@ -9,7 +9,7 @@ export const player = new PlayerEngine(backend);
 
 // Cada canción que empieza a sonar pasa a "Escuchado recientemente".
 player.onTrackStart((t) => library.addRecent(t));
-// Escuchas y minutos para «Tu mes en musica».
+// Escuchas y minutos para «Tu mes en Mile».
 trackListening(player);
 
 export function usePlayer(): PlayerState {

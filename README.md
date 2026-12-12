@@ -1,4 +1,4 @@
-# Musica
+# Mile
 
 Reproductor de música **gratuito, en el navegador**, con el catálogo de YouTube. Funciona en ordenador y en iPhone/Android, y se puede añadir a la pantalla de inicio como si fuera una app. Sin App Store, sin cuentas y sin servidores propios.
 
@@ -14,6 +14,10 @@ De **YouTube**: todo el catálogo que haya allí (reguetón, urbano, artistas em
 No descarga, guarda ni aloja ningún archivo. Por eso se aplican las reglas de YouTube: el vídeo tiene que verse mientras suena, puede haber anuncios y algunas canciones no se pueden incrustar (la app las salta).
 
 **Necesita una clave gratuita de la API de YouTube.** Cómo crearla y guardarla como secreto de GitHub: [docs/youtube-api-key.md](docs/youtube-api-key.md). Sin la clave, la web muestra esas instrucciones.
+
+## Marca
+
+Los logotipos están en [`brand/`](brand/): versión naranja (icono de la app), versión oscura y la mascota sola, en SVG (vectorial, cualquier tamaño) y PNG de 2048 px. Los iconos de la app se regeneran con `npm run icons`.
 
 ## Funciones
 
@@ -41,7 +45,7 @@ No descarga, guarda ni aloja ningún archivo. Por eso se aplican las reglas de Y
 
 1. Abre la web en **Safari**.
 2. Pulsa el botón de compartir y luego **«Añadir a pantalla de inicio»**.
-3. Abre Musica desde el icono.
+3. Abre Mile desde el icono.
 
 Lee [docs/ios-audio.md](docs/ios-audio.md) para saber qué esperar en iPhone.
 

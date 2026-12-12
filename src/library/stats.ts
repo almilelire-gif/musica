@@ -1,4 +1,4 @@
-// Estadísticas de escucha, solo en este dispositivo: para «Tu mes en musica».
+// Estadísticas de escucha, solo en este dispositivo: para «Tu mes en Mile».
 // Una canción cuenta como escuchada a partir de 30 s (o de la mitad si es más corta).
 // Los minutos se suman con el tiempo real que ha sonado.
 import { useSyncExternalStore } from 'react';

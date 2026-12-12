@@ -75,7 +75,7 @@ export function ReleasesScreen() {
 const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export const monthName = (key: string) => MONTHS[Number(key.slice(5, 7)) - 1] ?? key;
 
-/** «Tu mes en musica»: lo que más has escuchado, calculado en el dispositivo. */
+/** «Tu mes en Mile»: lo que más has escuchado, calculado en el dispositivo. */
 export function SummaryScreen() {
   const all = useStats();
   const now = new Date();
@@ -89,7 +89,7 @@ export function SummaryScreen() {
   const top = s.topTracks.map((x) => x.track);
 
   const share = async () => {
-    const lines = [`Mi ${period} en musica: ${s.minutes} minutos, ${s.songs} canciones.`];
+    const lines = [`Mi ${period} en Mile: ${s.minutes} minutos, ${s.songs} canciones.`];
     if (s.topArtists[0]) lines.push(`Artista: ${s.topArtists[0].name}.`);
     if (top[0]) lines.push(`Canción: ${top[0].title} (${top[0].artist.name}).`);
     const text = lines.join(' ');

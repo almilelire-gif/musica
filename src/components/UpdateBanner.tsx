@@ -8,7 +8,7 @@ export function UpdateBanner() {
   if (!ready || dismissed) return null;
   return (
     <div className="update-banner" role="status">
-      <span>Hay una versión nueva de musica.</span>
+      <span>Hay una versión nueva de Mile.</span>
       <button className="btn btn--primary btn--sm" onClick={() => location.reload()}>
         Actualizar
       </button>

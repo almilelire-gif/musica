@@ -1,6 +1,6 @@
 {
-  "name": "Musica",
-  "short_name": "Musica",
+  "name": "Mile",
+  "short_name": "Mile",
   "description": "Reproductor de música gratuito en el navegador.",
   "lang": "es",
   "start_url": "./",

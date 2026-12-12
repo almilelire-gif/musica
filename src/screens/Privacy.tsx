@@ -14,13 +14,13 @@ export function PrivacyScreen() {
 
       <h2>Qué es esta app</h2>
       <p>
-        Musica es un reproductor web gratuito que usa los <strong>Servicios de la API de YouTube</strong>: busca y muestra contenido de YouTube con la
+        Mile es un reproductor web gratuito que usa los <strong>Servicios de la API de YouTube</strong>: busca y muestra contenido de YouTube con la
         API de datos de YouTube y lo reproduce con el reproductor oficial de YouTube. No aloja, descarga ni modifica ningún vídeo o audio.
       </p>
 
       <h2>Condiciones de YouTube</h2>
       <p>
-        Al usar Musica aceptas las{' '}
+        Al usar Mile aceptas las{' '}
         <a href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">
           Condiciones del Servicio de YouTube
         </a>
@@ -34,7 +34,7 @@ export function PrivacyScreen() {
           reproducción, ajustes y una copia temporal de resultados de YouTube para ir más rápido. No salen de tu dispositivo.
         </li>
         <li>Los datos de YouTube guardados se actualizan cada 7 días; lo que ya no existe en YouTube se borra. La cola guardada caduca a los 30 días.</li>
-        <li>Musica no tiene cuentas de usuario, no usa cookies propias ni herramientas de seguimiento o publicidad.</li>
+        <li>Mile no tiene cuentas de usuario, no usa cookies propias ni herramientas de seguimiento o publicidad.</li>
       </ul>
 
       <h2>Qué datos recibe Google</h2>

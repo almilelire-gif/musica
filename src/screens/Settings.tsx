@@ -18,7 +18,7 @@ export function SettingsScreen() {
     const blob = new Blob([JSON.stringify({ ...library.exportData(), stats: stats.get() }, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `musica-copia-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `mile-copia-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -34,7 +34,7 @@ export function SettingsScreen() {
       stats.importMonths(json.stats);
       player.notify(added ? `Copia importada: ${added} cosas nuevas` : 'Copia importada: ya tenías todo');
     } catch (e) {
-      player.notify(e instanceof SyntaxError ? 'Este archivo no es una copia de musica.' : (e as Error).message);
+      player.notify(e instanceof SyntaxError ? 'Este archivo no es una copia de Mile.' : (e as Error).message);
     }
     if (fileRef.current) fileRef.current.value = '';
   };

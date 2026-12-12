@@ -12,6 +12,7 @@ import { genreStyle } from '../components/genres';
 import { TrackRow } from '../components/TrackRow';
 import { useLibrary } from '../library/store';
 import { player } from '../player/usePlayer';
+import { LogoMark } from '../components/Logo';
 import { useReleases, useTaste } from '../api/useDiscover';
 import { monthKey, useStats } from '../library/stats';
 import { monthName } from './Discover';
@@ -27,8 +28,9 @@ function useChart(region: string) {
 function TopBar({ region }: { region: string }) {
   return (
     <header className="topbar">
-      <span className="wordmark" aria-label="Musica">
-        musica<span className="wordmark__dot" aria-hidden="true" />
+      <span className="wordmark" aria-label="Mile">
+        <LogoMark size={30} className="wordmark__logo" />
+        mile
       </span>
       <label className="region-select">
         <span className="visually-hidden">País</span>
@@ -228,7 +230,7 @@ export function Home() {
       ))}
 
       <p className="credit">
-        Música y vídeos de YouTube. Musica no aloja ningún archivo. <Link to="/privacy">Privacidad y condiciones</Link>
+        Música y vídeos de YouTube. Mile no aloja ningún archivo. <Link to="/privacy">Privacidad y condiciones</Link>
       </p>
     </div>
   );

@@ -149,11 +149,11 @@ export const library = {
   /** Borra toda la biblioteca de este dispositivo. */
   clearAll: () => set({ ...empty, refreshedAt: Date.now() }),
   /** Copia de seguridad: todo lo de la biblioteca en un objeto serializable. */
-  exportData: () => ({ app: 'musica', version: 1, exportedAt: new Date().toISOString(), library: data }),
+  exportData: () => ({ app: 'mile', version: 1, exportedAt: new Date().toISOString(), library: data }),
   /** Importa una copia; devuelve cuántas cosas nuevas se añadieron. */
   importData: (json: unknown): number => {
     const o = json as { app?: string; library?: unknown };
-    if (!o || o.app !== 'musica' || !o.library) throw new Error('Este archivo no es una copia de musica.');
+    if (!o || (o.app !== 'mile' && o.app !== 'musica') || !o.library) throw new Error('Este archivo no es una copia de Mile.');
     const inc = parseLibrary(o.library);
     const before = data.likedTracks.length + data.playlists.length + data.savedPlaylists.length + data.followedArtists.length;
     set(mergeLibrary(data, inc));
