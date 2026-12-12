@@ -114,17 +114,38 @@ export function cleanTitle(rawTitle: string, channelTitle: string): { title: str
   // Ruido suelto al final: "| Video Oficial", "- Official Music Video"
   title = title.replace(/\s*[|｜]\s*[^|｜]*$/u, (seg) => (NOISE.test(seg) ? '' : seg));
   title = title.replace(/\s+-\s+(official|video oficial|lyric video|audio oficial|official audio)[^-]*$/i, '');
-  title = title.replace(/\s{2,}/g, ' ').trim();
+  title = title.replace(/\s{2,}/g, ' ').replace(/[\s\-–—|｜]+$/u, '').trim();
 
   const channel = cleanChannelName(decodeEntities(channelTitle));
   const isTopic = /\s-\s(Topic|Tema)$/i.test(channelTitle);
+  let artist = channel;
   if (!isTopic) {
     const parts = title.split(/\s+[-–—]\s+/);
     if (parts.length >= 2 && parts[0].length > 0 && parts[0].length <= 80) {
-      return { artist: parts[0].trim(), title: parts.slice(1).join(' - ').trim() || title };
+      artist = parts[0].trim();
+      title = parts.slice(1).join(' - ').trim() || title;
     }
   }
-  return { artist: channel, title: title || decodeEntities(rawTitle) };
+  // "Canción | Álbum" o "Artista | Canción | Álbum": nos quedamos con la canción.
+  const segs = title.split(/\s*[|｜]\s*/u).filter(Boolean);
+  if (segs.length >= 2) {
+    const first = norm(segs[0]);
+    const ch = norm(channel);
+    if (ch && (first === ch || first.startsWith(ch + ' '))) {
+      if (artist === channel) artist = segs[0];
+      title = segs[1];
+    } else {
+      title = segs[0];
+    }
+  }
+  // "BAD BUNNY" en el título y "Bad Bunny" como canal: mejor el nombre del canal.
+  if (norm(artist) === norm(channel)) artist = channel;
+  return { artist, title: title || decodeEntities(rawTitle) };
+}
+
+/** Minúsculas y sin acentos, para comparar nombres. */
+export function norm(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 function videoArtwork(id: string, thumbs: Json | undefined): Artwork {
@@ -222,6 +243,23 @@ async function channelsByIds(ids: string[], signal?: AbortSignal): Promise<Artis
   return unique.map((id) => byId.get(id)).filter((a): a is Artist => !!a);
 }
 
+/**
+ * De los canales que salen en una búsqueda, se queda con los que parecen artistas:
+ * los que coinciden con lo buscado, los que tienen muchas canciones en los resultados
+ * o los que tienen bastantes suscriptores. Descarta canales de letras y recopilaciones pequeñas.
+ */
+export function pickArtists(channels: Artist[], counts: Map<string, number>, query: string): Artist[] {
+  const q = norm(query);
+  const matches = (a: Artist) => {
+    const n = norm(a.name);
+    return n.length > 1 && (q.includes(n) || n.includes(q));
+  };
+  return channels
+    .filter((a) => matches(a) || (counts.get(a.id) ?? 0) >= 3 || (a.subscribers ?? 0) >= 200_000)
+    .sort((a, b) => Number(matches(b)) - Number(matches(a)) || (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
+    .slice(0, 8);
+}
+
 export interface SearchResult {
   tracks: Track[];
   artists: Artist[];
@@ -246,9 +284,9 @@ export const youtube = {
     // Canales que más aparecen en los resultados = artistas relacionados.
     const counts = new Map<string, number>();
     for (const t of tracks) counts.set(t.artist.id, (counts.get(t.artist.id) ?? 0) + 1);
-    const topChannels = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id]) => id);
-    const artists = await channelsByIds(topChannels, signal).catch(() => []);
-    return { tracks, artists };
+    const topChannels = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id]) => id);
+    const channels = await channelsByIds(topChannels, signal).catch(() => [] as Artist[]);
+    return { tracks, artists: pickArtists(channels, counts, query) };
   },
 
   /** Búsqueda de playlists (100 unidades): solo cuando el usuario abre esa pestaña. */

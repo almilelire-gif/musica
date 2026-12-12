@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanChannelName, cleanTitle, parseDuration, toTrack } from './youtube';
+import { cleanChannelName, cleanTitle, parseDuration, pickArtists, toTrack } from './youtube';
 
 describe('limpieza de títulos de YouTube', () => {
   it('separa artista y canción y quita el ruido', () => {
@@ -43,3 +43,34 @@ describe('conversión de vídeos', () => {
     expect(t).toMatchObject({ id: 'abc', title: 'B', artist: { id: 'ch', name: 'A' }, duration: 180, permalink: 'https://www.youtube.com/watch?v=abc' });
   });
 });
+
+describe('títulos con barras', () => {
+  it('Artista - Canción | Álbum', () => {
+    expect(cleanTitle('BAD BUNNY - NUEVAYoL | DeBÍ TiRAR MáS FOToS', 'Bad Bunny')).toEqual({ artist: 'Bad Bunny', title: 'NUEVAYoL' });
+  });
+  it('Canción | Álbum', () => {
+    expect(cleanTitle('Tití Me Preguntó | Un Verano Sin Ti (Visualizer)', 'Bad Bunny')).toEqual({ artist: 'Bad Bunny', title: 'Tití Me Preguntó' });
+  });
+  it('Artista ft otros | Canción | Álbum', () => {
+    expect(cleanTitle('Anuel AA ft Cosculluela, Chris Jedi | LOS DIABLOS | R.H.L.M 2', 'Anuel AA')).toEqual({
+      artist: 'Anuel AA ft Cosculluela, Chris Jedi',
+      title: 'LOS DIABLOS',
+    });
+  });
+});
+
+describe('restos al final', () => {
+  it('quita guiones sueltos tras limpiar', () => {
+    expect(cleanTitle('Dany Ome - Mi Canción - (Video Oficial)', 'Dany Ome').title).toBe('Mi Canción');
+  });
+});
+
+describe('pickArtists', () => {
+  const ch = (id: string, name: string, subscribers?: number) => ({ id, name, avatar: {}, videoCount: 0, subscribers });
+  it('prioriza el buscado y descarta canales pequeños', () => {
+    const counts = new Map([['a', 1], ['b', 5], ['c', 1], ['d', 1]]);
+    const out = pickArtists([ch('b', 'Lyrics Latinos', 1000), ch('c', 'Canal pequeño', 900), ch('a', 'Bad Bunny', 50_000_000), ch('d', 'Feid', 9_000_000)], counts, 'bad bunny');
+    expect(out.map((a) => a.id)).toEqual(['a', 'b', 'd']);
+  });
+});
+
