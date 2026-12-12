@@ -183,7 +183,7 @@ export function toTrack(v: Json): Track | null {
 
 /** Quita Shorts (< 60 s) y mezclas de horas (> 20 min) de las listas de canciones. */
 function isSong(t: Track): boolean {
-  return t.duration >= 60 && t.duration <= 20 * 60;
+  return t.duration >= 60 && t.duration <= 20 * 60 && !/#shorts?\b/i.test(t.title);
 }
 
 function toPlaylist(p: Json): Playlist {
@@ -254,8 +254,18 @@ export function pickArtists(channels: Artist[], counts: Map<string, number>, que
     const n = norm(a.name);
     return n.length > 1 && (q.includes(n) || n.includes(q));
   };
-  return channels
-    .filter((a) => matches(a) || (counts.get(a.id) ?? 0) >= 3 || (a.subscribers ?? 0) >= 200_000)
+  const anyMatch = channels.some(matches);
+  // Si se ha buscado un artista concreto, solo se añaden otros canales muy grandes.
+  const keep = (a: Artist) =>
+    matches(a) || (anyMatch ? (a.subscribers ?? 0) >= 1_000_000 : (counts.get(a.id) ?? 0) >= 3 || (a.subscribers ?? 0) >= 200_000);
+  // El mismo artista puede tener canal normal y canal "Topic": uno solo, el de más suscriptores.
+  const byName = new Map<string, Artist>();
+  for (const a of channels.filter(keep)) {
+    const k = norm(a.name);
+    const prev = byName.get(k);
+    if (!prev || (a.subscribers ?? 0) > (prev.subscribers ?? 0)) byName.set(k, a);
+  }
+  return [...byName.values()]
     .sort((a, b) => Number(matches(b)) - Number(matches(a)) || (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
     .slice(0, 8);
 }
