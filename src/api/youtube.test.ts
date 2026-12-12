@@ -94,5 +94,8 @@ describe('títulos al revés', () => {
   it('quita emojis al principio del artista', () => {
     expect(cleanTitle('🎵 KAROL G - Provenza', 'Canal X').artist).toBe('KAROL G');
   });
+  it('quita las arrobas de los nombres de artista', () => {
+    expect(cleanTitle('Hades66 , @HanzelLaH , @yovngchimi_ - CLONIAO', 'Hades66').artist).toBe('Hades66, HanzelLaH, yovngchimi_');
+  });
 });
 

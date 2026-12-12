@@ -151,6 +151,8 @@ export function cleanTitle(rawTitle: string, channelTitle: string): { title: str
     }
   }
   artist = artist.replace(/^[^\p{L}\p{N}]+/u, '').trim() || channel;
+  // "Hades66 , @HanzelLaH" → "Hades66, HanzelLaH" (menciones de Instagram en el título).
+  artist = artist.replace(/\s+,/g, ',').replace(/(^|[\s,&(])@(?=[\p{L}\p{N}_])/gu, '$1');
   // "BAD BUNNY" en el título y "Bad Bunny" como canal: mejor el nombre del canal.
   if (norm(artist) === norm(channel)) artist = channel;
   return { artist, title: title || decodeEntities(rawTitle) };
