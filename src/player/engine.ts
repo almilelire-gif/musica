@@ -441,7 +441,8 @@ export class PlayerEngine {
     if (emit) this.commit(false);
   }
 
-  private notify(text: string) {
+  /** Muestra un aviso breve (toast). */
+  notify(text: string) {
     this.notice = { id: Date.now() + Math.random(), text };
     this.commit(false);
   }

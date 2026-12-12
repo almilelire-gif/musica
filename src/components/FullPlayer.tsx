@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { player, useCurrentTrack, usePlayer } from '../player/usePlayer';
-import { library, useIsLiked } from '../library/store';
+import { useIsLiked } from '../library/store';
+import { likeLabel, toggleLike } from '../library/like';
 import { Artwork } from './Artwork';
 import { IconChevronDown, IconClose, IconHeart, IconMore, IconNext, IconPause, IconPlay, IconPrev, IconQueue, IconRepeat, IconShuffle } from './Icons';
 import { SeekBar } from './SeekBar';
@@ -75,7 +76,7 @@ function NowPlaying({ onArtist }: { onArtist: () => void }) {
             {track.artist.name}
           </button>
         </div>
-        <button className={`icon-btn ${liked ? 'is-active' : ''}`} onClick={() => library.toggleLike(track)} aria-label={liked ? 'Quitar de favoritos' : 'Añadir a favoritos'} aria-pressed={liked}>
+        <button className={`icon-btn ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
           <IconHeart size={26} filled={liked} />
         </button>
       </div>

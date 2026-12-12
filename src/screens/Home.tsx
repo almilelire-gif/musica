@@ -3,6 +3,8 @@ import { GENRES, REGIONS, youtube } from '../api/youtube';
 import { HOUR, useQuery } from '../api/useQuery';
 import { Section, Shelf, TrackCard } from '../components/Cards';
 import { ErrorState, SkeletonShelf } from '../components/States';
+import { IconHeart } from '../components/Icons';
+import { plural } from '../components/format';
 import { useLibrary } from '../library/store';
 import { player } from '../player/usePlayer';
 import { setRegion, useRegion } from '../settings';
@@ -40,7 +42,7 @@ function ChartShelf({ region, title }: { region: string; title: string }) {
 
 export function Home() {
   const region = useRegion();
-  const { recents } = useLibrary();
+  const { recents, likedTracks } = useLibrary();
   const others = ['PR', 'MX', 'CO', 'US', 'AR'].filter((r) => r !== region).slice(0, 2);
 
   return (
@@ -54,6 +56,16 @@ export function Home() {
           </button>
         ))}
       </div>
+
+      {likedTracks.length > 0 && (
+        <Link to="/liked" className="liked-tile liked-tile--home">
+          <span className="liked-tile__icon"><IconHeart size={24} filled /></span>
+          <span>
+            <span className="liked-tile__title">Tus me gusta</span>
+            <span className="liked-tile__sub">{plural(likedTracks.length, 'canción', 'canciones')}</span>
+          </span>
+        </Link>
+      )}
 
       {recents.length > 0 && (
         <Section title="Escuchado recientemente">

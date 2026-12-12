@@ -1555,3 +1555,15 @@ body.has-dock-video .toast-region {
   padding: 1px 6px;
   border-radius: 4px;
 }
+
+/* Me gusta en cada fila y acceso directo en Inicio */
+.track-row__like {
+  flex: none;
+  color: var(--text-2);
+}
+.track-row__like.is-active {
+  color: var(--accent);
+}
+.liked-tile--home {
+  margin-bottom: 8px;
+}

@@ -2,7 +2,9 @@ import type { Track } from '../api/types';
 import { useCurrentTrack, usePlayer } from '../player/usePlayer';
 import { Artwork } from './Artwork';
 import { formatTime } from './format';
-import { IconMore } from './Icons';
+import { IconHeart, IconMore } from './Icons';
+import { useIsLiked } from '../library/store';
+import { likeLabel, toggleLike } from '../library/like';
 import { ui } from './ui';
 
 interface Props {
@@ -18,6 +20,7 @@ export function TrackRow({ track, index, numbered, onPlay }: Props) {
   const { status } = usePlayer();
   const isCurrent = current?.id === track.id;
   const isPlaying = isCurrent && (status === 'playing' || status === 'loading');
+  const liked = useIsLiked(track.id);
 
   return (
     <div className={`track-row ${isCurrent ? 'is-current' : ''}`}>
@@ -39,6 +42,9 @@ export function TrackRow({ track, index, numbered, onPlay }: Props) {
           <span className="track-row__sub">{track.artist.name}</span>
         </span>
         <span className="track-row__dur">{formatTime(track.duration)}</span>
+      </button>
+      <button className={`icon-btn track-row__like ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked, track.title)} aria-pressed={liked}>
+        <IconHeart size={20} filled={liked} />
       </button>
       <button className="icon-btn track-row__more" onClick={() => ui.openTrackMenu(track)} aria-label={`Más opciones para ${track.title}`}>
         <IconMore size={20} />

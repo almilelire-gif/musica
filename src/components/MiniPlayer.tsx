@@ -1,5 +1,6 @@
 import { player, useCurrentTrack, usePlayer } from '../player/usePlayer';
-import { useIsLiked, library } from '../library/store';
+import { useIsLiked } from '../library/store';
+import { likeLabel, toggleLike } from '../library/like';
 import { Artwork } from './Artwork';
 import { IconChevronDown, IconHeart, IconNext, IconPause, IconPlay } from './Icons';
 import { ProgressLine } from './SeekBar';
@@ -35,7 +36,7 @@ export function MiniPlayer() {
           <span className="mini__artist">{track.artist.name}</span>
         </span>
       </button>
-      <button className={`icon-btn ${liked ? 'is-active' : ''}`} onClick={() => library.toggleLike(track)} aria-label={liked ? 'Quitar de favoritos' : 'Añadir a favoritos'} aria-pressed={liked}>
+      <button className={`icon-btn ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
         <IconHeart size={22} filled={liked} />
       </button>
       <button

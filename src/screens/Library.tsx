@@ -20,7 +20,7 @@ export function LibraryScreen() {
       <Link to="/liked" className="liked-tile">
         <span className="liked-tile__icon"><IconHeart size={28} filled /></span>
         <span>
-          <span className="liked-tile__title">Tus favoritos</span>
+          <span className="liked-tile__title">Tus me gusta</span>
           <span className="liked-tile__sub">{plural(lib.likedTracks.length, 'canción', 'canciones')}</span>
         </span>
       </Link>
@@ -64,9 +64,9 @@ export function LikedScreen() {
   return (
     <div className="page">
       <BackButton />
-      <h1 className="page__title">Tus favoritos</h1>
+      <h1 className="page__title">Tus me gusta</h1>
       <div className="actions">
-        <button className="play-btn" disabled={!likedTracks.length} onClick={() => player.playQueue(likedTracks, 0, { shuffle: false })} aria-label="Reproducir favoritos">
+        <button className="play-btn" disabled={!likedTracks.length} onClick={() => player.playQueue(likedTracks, 0, { shuffle: false })} aria-label="Reproducir Tus me gusta">
           <IconPlay size={26} />
         </button>
         <button className="icon-btn" disabled={!likedTracks.length} onClick={() => player.playQueue(likedTracks, 0, { shuffle: true })} aria-label="Reproducir en aleatorio">
@@ -74,7 +74,7 @@ export function LikedScreen() {
         </button>
       </div>
       {likedTracks.length === 0 ? (
-        <EmptyState title="Aún no tienes favoritos" text="Pulsa el corazón en cualquier canción para guardarla aquí." />
+        <EmptyState title="Aún no tienes canciones que te gusten" text="Pulsa el corazón ♥ de cualquier canción para guardarla aquí." />
       ) : (
         <div className="list">
           {likedTracks.map((t, i) => (

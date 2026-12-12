@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { library, useIsLiked } from '../library/store';
+import { useIsLiked } from '../library/store';
+import { toggleLike } from '../library/like';
 import { player } from '../player/usePlayer';
 import { Artwork } from './Artwork';
 import { IconExternal, IconHeart, IconPlus, IconQueue, IconUser } from './Icons';
@@ -36,8 +37,8 @@ export function TrackMenu() {
             <div className="sheet__sub">{track.artist.name}</div>
           </div>
         </div>
-        <button className="sheet__item" onClick={act(() => library.toggleLike(track))}>
-          <IconHeart size={22} filled={liked} /> {liked ? 'Quitar de favoritos' : 'Añadir a favoritos'}
+        <button className="sheet__item" onClick={act(() => toggleLike(track))}>
+          <IconHeart size={22} filled={liked} /> {liked ? 'Quitar de Tus me gusta' : 'Me gusta'}
         </button>
         <button className="sheet__item" onClick={act(() => player.playNext(track))}>
           <IconPlus size={22} /> Reproducir a continuación
