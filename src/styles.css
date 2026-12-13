@@ -1,16 +1,16 @@
 :root {
-  /* Identidad "brasa": el naranja del logotipo de Mile sobre un fondo granate casi negro. */
-  --bg: #150a0c;
-  --surface: #211114;
-  --surface-2: #2e181c;
-  --surface-3: #3d2126;
-  --text: #fff4ee;
-  --text-2: #d2aea6;
-  --text-3: #9e7b73;
+  /* Identidad: negro y grises neutros; el naranja del logotipo solo para lo importante
+     (reproducir, acciones principales, «me gusta» y la marca). */
+  --bg: #0b0b0c;
+  --surface: #151517;
+  --surface-2: #1e1e21;
+  --surface-3: #29292d;
+  --text: #f5f5f6;
+  --text-2: #a9a9ae;
+  --text-3: #77777d;
   --accent: #ff6a3d;
   --accent-strong: #ff8a5c;
-  --accent-ink: #1f070d;
-  --accent-grad: linear-gradient(135deg, #ffa53d, #ff4f27);
+  --accent-ink: #1a0a05;
   --like: #ff6a3d;
   --danger: #ff5a6e;
   --radius: 10px;
@@ -120,7 +120,7 @@ img {
   right: 0;
   bottom: 0;
   z-index: 20;
-  background: linear-gradient(to bottom, rgba(21, 10, 12, 0) 0, rgba(21, 10, 12, 0.92) 28px, var(--bg) 60%);
+  background: linear-gradient(to bottom, rgba(11, 11, 12, 0) 0, rgba(11, 11, 12, 0.92) 28px, var(--bg) 60%);
   padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
 
@@ -746,7 +746,7 @@ img {
   width: 56px;
   height: 56px;
   border-radius: 8px;
-  background: var(--accent-grad);
+  background: var(--accent);
   color: var(--accent-ink);
 }
 
@@ -1017,7 +1017,7 @@ img {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, rgba(21, 10, 12, 0.2), var(--bg) 85%);
+  background: linear-gradient(to bottom, rgba(11, 11, 12, 0.2), var(--bg) 85%);
 }
 
 .fullplayer > * {
@@ -1764,15 +1764,13 @@ body.fp-queue .now-card {
 }
 
 /* ======================================================================
-   Identidad propia — "brasa"
-   Fondo granate, titulares estrechos de cartel, miniaturas 16:9 como YouTube,
+   Identidad propia
+   Fondo negro, titulares estrechos de cartel, miniaturas 16:9 como YouTube,
    el ranking con números grandes como elemento protagonista.
    ====================================================================== */
 
 body {
   background:
-    radial-gradient(120% 60% at 100% -10%, rgba(255, 84, 54, 0.16), transparent 60%),
-    radial-gradient(90% 50% at -20% 0%, rgba(255, 165, 61, 0.07), transparent 60%),
     var(--bg);
   background-attachment: fixed;
 }
@@ -1841,7 +1839,6 @@ body {
   flex: none;
   /* El naranja del logotipo de Mile (degradado aproximado con un color sólido a este tamaño). */
   color: #ff6a3d;
-  filter: drop-shadow(0 0 10px rgba(255, 84, 54, 0.45));
 }
 
 .wordmark__dot {
@@ -1860,7 +1857,7 @@ body {
   padding: 0 32px 0 14px;
   border: 0;
   border-radius: 999px;
-  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23d2aea6' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a9a9ae' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
   color: var(--text);
   font: inherit;
   font-weight: 600;
@@ -1898,7 +1895,7 @@ body {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(to top, rgba(21, 10, 12, 0.95) 8%, rgba(21, 10, 12, 0.45) 45%, rgba(21, 10, 12, 0) 70%);
+  background: linear-gradient(to top, rgba(11, 11, 12, 0.95) 8%, rgba(11, 11, 12, 0.45) 45%, rgba(11, 11, 12, 0) 70%);
 }
 
 .hero-track__rank {
@@ -1909,7 +1906,7 @@ body {
   font-weight: 800;
   font-size: 150px;
   line-height: 0.8;
-  color: var(--accent);
+  color: var(--text);
   text-shadow: 0 6px 30px rgba(0, 0, 0, 0.45);
 }
 
@@ -2004,7 +2001,7 @@ body {
   width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: 12px;
-  background: var(--accent-grad);
+  background: var(--accent);
   color: var(--accent-ink);
 }
 
@@ -2056,9 +2053,9 @@ body {
 /* ---------- Botones de reproducir: cuadrados redondeados ---------- */
 .play-btn {
   border-radius: 18px;
-  background: var(--accent-grad);
+  background: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 8px 24px rgba(255, 84, 54, 0.3);
+  box-shadow: none;
 }
 
 .play-btn--lg {
@@ -2074,13 +2071,13 @@ body {
 }
 
 .chip.is-active {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--text);
+  color: var(--bg);
 }
 
 /* ---------- Navegación: cápsula flotante ---------- */
 .dock {
-  background: linear-gradient(to bottom, rgba(21, 10, 12, 0) 0, rgba(21, 10, 12, 0.85) 40%, rgba(21, 10, 12, 0.95) 100%);
+  background: linear-gradient(to bottom, rgba(11, 11, 12, 0) 0, rgba(11, 11, 12, 0.85) 40%, rgba(11, 11, 12, 0.95) 100%);
 }
 
 .mini {
@@ -2097,7 +2094,7 @@ body {
   padding: 5px;
   gap: 4px;
   border-radius: 22px;
-  background: rgba(46, 24, 28, 0.86);
+  background: rgba(30, 30, 33, 0.86);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
   backdrop-filter: blur(18px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.07);
@@ -2109,13 +2106,13 @@ body {
 }
 
 .tabbar .nav-link.is-active {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text);
 }
 
 .sidebar__nav .nav-link.is-active {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--surface-2);
+  color: var(--text);
 }
 
 .brand span {
@@ -2127,7 +2124,6 @@ body {
 /* ---------- Reproductor completo ---------- */
 .fullplayer {
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(255, 84, 54, 0.22), transparent 65%),
     var(--bg);
 }
 
@@ -2138,13 +2134,13 @@ body {
 }
 
 .seg button.is-active {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--text);
+  color: var(--bg);
 }
 
 /* ---------- Biblioteca ---------- */
 .liked-tile__icon {
-  background: var(--accent-grad);
+  background: var(--accent);
   color: var(--accent-ink);
 }
 
@@ -2213,7 +2209,7 @@ body {
 }
 
 .pl-cover--empty {
-  background: linear-gradient(140deg, var(--surface-3), #6a2a22);
+  background: linear-gradient(140deg, var(--surface-3), #3d3d43);
 }
 
 .pl-cover--sm {
@@ -2625,7 +2621,7 @@ body.fp-queue .toast-region {
 }
 
 .mix-card--summary .mix-card__art {
-  background: linear-gradient(140deg, #2e181c, #ff6a3d 140%);
+  background: linear-gradient(140deg, var(--surface-2), #45454c);
   color: var(--text);
 }
 
@@ -2661,7 +2657,7 @@ body.fp-queue .toast-region {
   font-size: 48px;
   font-weight: 800;
   line-height: 1;
-  color: var(--accent);
+  color: var(--text);
 }
 
 .stat__label {
@@ -2708,7 +2704,7 @@ body.fp-queue .toast-region {
 .top-artists .is-first .top-artists__name {
   font-family: var(--display);
   font-size: 34px;
-  color: var(--accent);
+  color: var(--text);
 }
 
 .top-artists__plays {
