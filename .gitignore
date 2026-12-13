@@ -8,3 +8,4 @@ test-results/
 dist-e2e
 e2e/shots
 *.tsbuildinfo
+.aider*
