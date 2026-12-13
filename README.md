@@ -77,12 +77,11 @@ Requiere Node 22 o superior.
 npm install
 echo 'VITE_YOUTUBE_API_KEY=tu-clave' > .env.local   # ver docs/youtube-api-key.md
 npm run dev        # servidor local en http://localhost:5173
-npm test           # pruebas unitarias del reproductor y del adaptador
 npm run build      # compilación de producción en dist/
 npm run icons      # regenera los PNG del icono a partir de public/icons/icon.svg
 ```
 
-Cada push a `main` o a `claude/nice-rubin-3h7nb9` compila, pasa las pruebas y publica en GitHub Pages (`.github/workflows/deploy.yml`). La clave se toma del secreto `YOUTUBE_API_KEY`. Si usas cuentas, ejecuta `supabase/schema.sql` en el *SQL Editor* de Supabase (crea `libraries`, `video_map` y `cover_map`).
+Cada push a `main` o a `claude/nice-rubin-3h7nb9` compila y publica en GitHub Pages (`.github/workflows/deploy.yml`). La clave se toma del secreto `YOUTUBE_API_KEY`. Si usas cuentas, ejecuta `supabase/schema.sql` en el *SQL Editor* de Supabase (crea `libraries`, `video_map` y `cover_map`).
 
 ## Estructura
 

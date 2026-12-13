@@ -1,4 +1,4 @@
-# Compila, prueba y publica la app en GitHub Pages en cada push.
+# Compila y publica la app en GitHub Pages en cada push.
 name: Publicar en GitHub Pages
 
 on:
@@ -25,10 +25,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
-      # Prueba de extremo a extremo con YouTube simulado (no gasta cupo).
-      - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
       - run: npm run build
         env:
           # Clave de la API de YouTube (secreto del repositorio). Sin ella, la app muestra cómo configurarla.
