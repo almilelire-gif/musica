@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
+import { MascotLoader } from './Mascot';
 
 export function Spinner({ label = 'Cargando…' }: { label?: string }) {
   return (
     <div className="state" role="status">
-      <span className="spinner" aria-hidden="true" />
+      <MascotLoader />
       <span className="visually-hidden">{label}</span>
     </div>
   );

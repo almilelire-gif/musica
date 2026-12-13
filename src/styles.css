@@ -2938,3 +2938,113 @@ body.fp-queue .toast-region {
 .import-text textarea {
   padding: 10px 14px;
 }
+
+/* ---------- La mascota en movimiento ---------- */
+.mascot {
+  display: inline-flex;
+  flex: none;
+  transform-origin: 50% 85%;
+}
+
+.mascot > span {
+  display: inline-flex;
+}
+
+.mascot svg {
+  display: block;
+}
+
+.mascot.is-playing {
+  animation: mascot-bob 0.63s ease-in-out infinite;
+}
+
+.mascot__turn {
+  animation: mascot-turn 0.75s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+
+@keyframes mascot-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(4deg);
+  }
+}
+
+@keyframes mascot-turn {
+  0% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-30%) rotateY(180deg) scale(1.08);
+  }
+  70% {
+    transform: translateY(0) rotateY(360deg) scale(0.94, 1.06);
+  }
+  85% {
+    transform: scale(1.06, 0.94);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.mascot-loader {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+}
+
+.mascot-loader__hop {
+  display: inline-flex;
+  transform-origin: 50% 100%;
+  animation: mascot-hop 1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.mascot-loader__shadow {
+  width: 70%;
+  height: 6px;
+  border-radius: 50%;
+  background: #000;
+  animation: mascot-shadow 1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes mascot-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.08, 0.9);
+  }
+  12% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-18px) scale(0.96, 1.04);
+  }
+  88% {
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mascot-shadow {
+  0%,
+  100% {
+    transform: scaleX(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scaleX(0.55);
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot,
+  .mascot__turn,
+  .mascot-loader__hop,
+  .mascot-loader__shadow {
+    animation: none !important;
+  }
+}

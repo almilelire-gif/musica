@@ -12,7 +12,7 @@ import { genreStyle } from '../components/genres';
 import { TrackRow } from '../components/TrackRow';
 import { useLibrary } from '../library/store';
 import { player } from '../player/usePlayer';
-import { LogoMark } from '../components/Logo';
+import { MascotMark } from '../components/Mascot';
 import { useReleases, useTaste } from '../api/useDiscover';
 import { monthKey, useStats } from '../library/stats';
 import { monthName } from './Discover';
@@ -29,7 +29,7 @@ function TopBar({ region }: { region: string }) {
   return (
     <header className="topbar">
       <span className="wordmark" aria-label="Mile">
-        <LogoMark size={30} className="wordmark__logo" />
+        <MascotMark size={30} className="wordmark__logo" />
         mile
       </span>
       <label className="region-select">

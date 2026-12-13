@@ -27,7 +27,7 @@ import { SettingsScreen } from './screens/Settings';
 import { refreshLibraryIfDue } from './library/refresh';
 import { useShortcuts } from './components/shortcuts';
 import { UpdateBanner } from './components/UpdateBanner';
-import { LogoMark } from './components/Logo';
+import { MascotMark } from './components/Mascot';
 
 const NAV = [
   { to: '/', label: 'Inicio', Icon: IconHome, end: true },
@@ -74,7 +74,7 @@ function Shell() {
       <aside className="sidebar">
         <div className="brand">
           <span className="wordmark">
-            <LogoMark size={30} className="wordmark__logo" />
+            <MascotMark size={30} className="wordmark__logo" />
             mile
           </span>
         </div>

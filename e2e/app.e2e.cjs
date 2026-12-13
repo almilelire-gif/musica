@@ -262,12 +262,14 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   const ms = await page.evaluate(() => ({ t: navigator.mediaSession.metadata?.title, s: navigator.mediaSession.playbackState }));
   check('Media Session con metadatos', ms.t === 'Canción 1' && ms.s === 'playing', JSON.stringify(ms));
   await page.screenshot({ path: `${OUT}/02-playing-dock.png` });
+  check('La mascota de Inicio cabecea mientras suena', await page.waitForSelector('.topbar .mascot.is-playing', { timeout: 4000 }).then(() => true, () => false));
 
   // Paso automático y salto del vídeo no integrable
   await page.waitForFunction(() => document.querySelector('.mini__title')?.textContent === 'Canción 2', null, { timeout: 8000 });
   check('Al terminar pasa sola a la siguiente', true);
   await page.waitForFunction(() => document.querySelector('.mini__title')?.textContent === 'Canción 4', null, { timeout: 10000 });
   check('Un vídeo no integrable se salta solo', (await page.evaluate(() => window.__ytLoads.join(','))).startsWith('vid1,vid2,blocked3,vid4'));
+  check('Al cambiar de canción la mascota da la vuelta', (await page.locator('.topbar .mascot__turn').count()) === 1);
 
   // Pantalla completa
   await page.locator('.mini__info').click();
