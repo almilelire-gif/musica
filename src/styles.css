@@ -4012,17 +4012,18 @@ kbd {
 }
 
 /* ======================================================================
-   POSICIÓN DEL VÍDEO DE YOUTUBE (navegando por la app)
-   Se cambia en UNA línea: la de --video-top y --video-right, justo aquí debajo.
+   POSICIÓN DEL VÍDEO DE YOUTUBE
+   La misma navegando por la app y en el reproductor («Sonando» y «Cola»).
+   Se cambia en UNA línea, con DOS valores, justo aquí debajo:
      --video-top   = distancia desde el borde de ARRIBA de la pantalla
      --video-right = distancia desde el borde DERECHO de la pantalla
-   Admite px, % o calc(). Si un número se pasa, el vídeo se queda pegado al borde:
-   nunca se sale de la pantalla (YouTube exige que se vea) ni tapa la barra de abajo
-   (pestañas y mini-reproductor). Ej.: --video-top: 9999px  → justo encima del mini-reproductor.
-   En «Sonando» y «Cola» el vídeo va centrado encima de la portada grande / de su hueco.
+   Admite px, % o calc(). Ahora está en el centro de la pantalla.
+   Ej.: --video-top: 40px; --video-right: 40px;  → arriba a la derecha.
+   Si un número se pasa, el vídeo se queda pegado al borde: nunca se sale de la
+   pantalla (YouTube exige que se vea) ni tapa la barra de abajo.
    ====================================================================== */
 :root {
-  --video-top: 9999px; --video-right: calc(50% - 178px); /* ← POSICIÓN DEL VÍDEO: cambia solo estos dos valores */
+  --video-top: calc(50% - var(--vid-h) / 2); --video-right: calc(50% - var(--vid-w) / 2); /* ← POSICIÓN DEL VÍDEO: cambia solo estos dos valores */
 
   /* Tamaño: 16:9 como los vídeos (sin franjas negras) y nunca menos de 200 px de alto. */
   --vid-w: 356px;
@@ -4066,13 +4067,6 @@ body.fp-queue .yt-stage--full {
   z-index: 1000;
 }
 
-/* Hueco del vídeo en «Cola» (en «Sonando» el vídeo va sobre la portada). No pinta nada. */
-.now-video {
-  flex: none;
-  align-self: center;
-  width: var(--vid-w);
-  height: var(--vid-h);
-}
 
 /* «Sonando»: cabecera arriba, la portada grande en medio, y los datos y controles abajo.
    «Cola»: cabecera, datos de la canción y la lista. El vídeo flota por encima, donde diga su posición. */
