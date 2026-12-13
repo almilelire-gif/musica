@@ -90,6 +90,7 @@ export function FullPlayer() {
 /** Datos de la canción: título, artista y acciones. */
 function NowInfo({ onArtist }: { onArtist: () => void }) {
   const track = useCurrentTrack()!;
+  const { backend: activeBackend } = usePlayer();
   const liked = useIsLiked(track.id);
   const pop = usePop(liked, track.id);
   return (
@@ -106,6 +107,7 @@ function NowInfo({ onArtist }: { onArtist: () => void }) {
         </button>
       </div>
       <div className="now-info__extra">
+        <span>{activeBackend === 'html' ? 'Audio directo' : 'YouTube'}</span>
         <SleepTimer />
         {track.permalink && (
           <a className="attribution" href={track.permalink} target="_blank" rel="noreferrer">

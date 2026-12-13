@@ -43,6 +43,7 @@ export interface BackendEvents {
  * datos para completar la canción: miniatura, enlace…) o null si no hay ninguno.
  */
 export type Resolver = (track: Track) => Promise<{ videoId: string; patch?: Partial<Track> } | null>;
+export type AudioSourceResolver = (track: Track) => Promise<string | null>;
 
 /** Error del buscador de vídeos que hay que enseñar tal cual (p. ej. cupo agotado). */
 export class ResolveError extends Error {}
@@ -92,16 +93,17 @@ export class PlayerEngine {
 
   private loadedId: string | null = null;
   private wantPlay = false;
-  private retries = 0;
   private consecutiveErrors = 0;
   private lastStartedId: string | null = null;
   private lastPersist = 0;
   private pendingPosition = 0;
+  private resolveToken = 0;
   private activeBackendKind: BackendKind = 'youtube';
   private switchingBackend = false;
   private readonly youtubeBackend: MediaBackend;
   private resolver: Resolver | null = null;
-  private resolveToken = 0;
+  private audioSourceResolver: AudioSourceResolver | null = null;
+  private invalidateAudioSource: ((track: Track) => void) | null = null;
   /** Buscando el vídeo de una canción del catálogo: la pausa del vídeo anterior no cuenta. */
   private resolving = false;
 
@@ -151,6 +153,11 @@ export class PlayerEngine {
   /** Quién busca el vídeo de las canciones del catálogo. */
   setResolver(fn: Resolver) {
     this.resolver = fn;
+  }
+
+  setAudioSourceResolver(fn: AudioSourceResolver, invalidate?: (track: Track) => void) {
+    this.audioSourceResolver = fn;
+    this.invalidateAudioSource = invalidate ?? null;
   }
 
   setCoverProvider(fn: (t: Track) => Artwork | undefined) {
@@ -384,7 +391,6 @@ export class PlayerEngine {
     const track = this.queue[i];
     if (!track) return;
     this.index = i;
-    this.retries = 0;
     this.loadedId = track.id;
     this.pendingPosition = start;
     this.wantPlay = autoplay;
@@ -412,6 +418,35 @@ export class PlayerEngine {
     this.switchBackend(track);
     const vid = playableId(track);
     if (vid) {
+      if (this.audioSourceResolver) {
+        this.resolving = true;
+        this.backend.pause();
+        const stillCurrent = () => token === this.resolveToken && this.current?.id === track.id && this.loadedId === track.id;
+        this.audioSourceResolver(track).then(
+          (url) => {
+            if (!stillCurrent()) return;
+            this.resolving = false;
+            if (url) {
+              const resolved: Track = { ...track, audioUrl: url };
+              this.replaceTrack(track, resolved);
+              this.updateMetadata(resolved);
+              this.commit();
+              this.switchBackend(resolved);
+              this.backend.load(url, this.wantPlay, start);
+            } else {
+              this.switchBackend(track);
+              this.backend.load(vid, this.wantPlay, start);
+            }
+          },
+          () => {
+            if (!stillCurrent()) return;
+            this.resolving = false;
+            this.switchBackend(track);
+            this.backend.load(vid, this.wantPlay, start);
+          },
+        );
+        return;
+      }
       this.backend.load(vid, autoplay, start);
       return;
     }
@@ -502,10 +537,16 @@ export class PlayerEngine {
   private onError(kind: 'unavailable' | 'failed') {
     const track = this.current;
     if (!track) return;
-    if (kind === 'failed' && this.retries < 1) {
-      this.retries++;
-      this.startBackend(track, this.wantPlay, this.backend.currentTime() || this.pendingPosition);
-      return;
+    if (kind === 'failed' && this.activeBackendKind === 'html' && directAudioUrl(track)) {
+      this.invalidateAudioSource?.(track);
+      const fallback: Track = { ...track, audioUrl: undefined };
+      this.replaceTrack(track, fallback);
+      this.switchBackend(fallback);
+      const vid = playableId(fallback);
+      if (vid) {
+        this.backend.load(vid, this.wantPlay, this.pendingPosition);
+        return;
+      }
     }
     this.consecutiveErrors++;
     this.notify(

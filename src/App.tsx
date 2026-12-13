@@ -80,7 +80,7 @@ function Shell() {
         <ScrollReset target={mainRef} />
         <Routes>
           <Route path="/" element={hasApiKey ? <Home /> : <Setup />} />
-          <Route path="/search" element={hasApiKey ? <Search /> : <Setup />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/top/:region" element={<TopScreen />} />
           <Route path="/library" element={<LibraryScreen />} />
           <Route path="/liked" element={<LikedScreen />} />

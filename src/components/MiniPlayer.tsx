@@ -16,7 +16,7 @@ import { directAudioUrl } from '../api/types';
  */
 export function MiniPlayer() {
   const track = useCurrentTrack();
-  const { status } = usePlayer();
+  const { status, backend: activeBackend } = usePlayer();
   const { dockCollapsed } = useUi();
   const liked = useIsLiked(track?.id);
   const pop = usePop(liked, track?.id);
@@ -53,7 +53,7 @@ export function MiniPlayer() {
         <TrackArt track={track} size="small" className="mini__art" />
         <span className="mini__text">
           <span className="mini__title">{track.title}</span>
-          <span className="mini__artist">{track.artist.name}</span>
+          <span className="mini__artist">{track.artist.name} · {activeBackend === 'html' ? 'Audio directo' : 'YouTube'}</span>
         </span>
       </button>
       {like}

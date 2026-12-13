@@ -6,6 +6,7 @@ import { YouTubeBackend } from './youtube';
 import { HtmlAudioBackend } from './html';
 import { resolveVideo } from '../catalog/resolve';
 import { cachedCover, requestCover, subscribeCovers } from '../catalog/covers';
+import { clearAudioSourceCache, resolveAudioSource } from './audioSource';
 
 export const youtubeBackend = new YouTubeBackend();
 export const htmlBackend = new HtmlAudioBackend();
@@ -15,6 +16,7 @@ export const player = new PlayerEngine(youtubeBackend, undefined, htmlBackend);
 
 // Las canciones del catálogo (discos, playlists importadas) buscan su vídeo al sonar.
 player.setResolver(resolveVideo);
+player.setAudioSourceResolver(resolveAudioSource, clearAudioSourceCache);
 
 // La pantalla de bloqueo enseña la portada oficial en cuanto se conoce.
 player.setCoverProvider(cachedCover);

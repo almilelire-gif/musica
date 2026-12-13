@@ -1,7 +1,7 @@
 import { genreStyle } from '../components/genres';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { GENRES, youtube } from '../api/youtube';
+import { GENRES, hasApiKey, youtube } from '../api/youtube';
 import { DAY, useQuery } from '../api/useQuery';
 import { searches, useSearches } from '../library/searches';
 import { ArtistCard, PlaylistCard, Section, Shelf, ReleaseCard } from '../components/Cards';
@@ -12,7 +12,6 @@ import { EmptyState, ErrorState, SkeletonRows, SkeletonShelf } from '../componen
 import { TrackRow } from '../components/TrackRow';
 import { player } from '../player/usePlayer';
 import { useRegion } from '../settings';
-import { searchAudius } from '../api/audius';
 
 
 export function Search() {
@@ -38,9 +37,8 @@ export function Search() {
     setParams({ q: value });
   };
 
-  const songs = useQuery(q ? `search:${region}:${q.toLowerCase()}` : null, (s) => youtube.search(q, region, s), { persistMs: DAY });
-  const direct = useQuery(q && tab === 'songs' ? `audius-search:${q.toLowerCase()}` : null, (s) => searchAudius(q, s), { persistMs: DAY });
-  const playlists = useQuery(q && tab === 'playlists' ? `search-pl:${region}:${q.toLowerCase()}` : null, (s) => youtube.searchPlaylists(q, region, s), { persistMs: DAY });
+  const songs = useQuery(hasApiKey && q ? `search:${region}:${q.toLowerCase()}` : null, (s) => youtube.search(q, region, s), { persistMs: DAY });
+  const playlists = useQuery(hasApiKey && q && tab === 'playlists' ? `search-pl:${region}:${q.toLowerCase()}` : null, (s) => youtube.searchPlaylists(q, region, s), { persistMs: DAY });
 
   // Discos del catálogo abierto (no gasta cupo de YouTube; si falla, simplemente no se muestran).
   // Si se ha buscado un artista, sus discos; si no, los discos cuyo título coincide.
@@ -50,9 +48,6 @@ export function Search() {
   const titled = useQuery(q && tab === 'songs' && songs.data && !top ? `mb-search:${q.toLowerCase()}` : null, (s) => catalog.searchReleases(q, s), { persistMs: DAY });
   const releases = top ? disco.data?.releases.slice(0, 15) : titled.data;
   const channelFor = (name: string) => songs.data?.artists.find((a) => compact(a.name) === compact(primaryArtist(name)))?.id;
-  const combinedTracks = [...(direct.data ?? []), ...(songs.data?.tracks ?? [])].filter((track, index, all) =>
-    all.findIndex((other) => other.id === track.id) === index,
-  );
 
   const setTab = (t: 'songs' | 'playlists') => setParams(t === 'playlists' ? { q, tab: 'playlists' } : { q }, { replace: true });
 
@@ -155,27 +150,15 @@ export function Search() {
                     </Shelf>
                   </Section>
                 )}
-                {direct.data && direct.data.length > 0 && (
-                  <Section title="Audio directo (Audius)">
-                    <div className="list">
-                      {direct.data.map((track, i) => (
-                        <TrackRow key={track.id} track={track} onPlay={() => player.playQueue(direct.data!, i, { shuffle: false })} />
-                      ))}
-                    </div>
-                  </Section>
-                )}
-                <Section title="Canciones en YouTube">
+                <Section title="Canciones">
                   <div className="list">
-                    {songs.data.tracks.map((t) => {
-                      const queueIndex = combinedTracks.findIndex((other) => other.id === t.id);
-                      return (
-                        <TrackRow
-                          key={t.id}
-                          track={t}
-                          onPlay={() => player.playQueue(combinedTracks, queueIndex >= 0 ? queueIndex : 0, { shuffle: false })}
-                        />
-                      );
-                    })}
+                    {songs.data.tracks.map((track, i) => (
+                      <TrackRow
+                        key={track.id}
+                        track={track}
+                        onPlay={() => player.playQueue(songs.data!.tracks, i, { shuffle: false })}
+                      />
+                    ))}
                   </div>
                 </Section>
               </>

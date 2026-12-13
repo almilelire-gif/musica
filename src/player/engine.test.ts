@@ -65,6 +65,31 @@ describe('selección de backend', () => {
 
     html.events?.error('failed');
 
-    expect(html.loads.length).toBeGreaterThanOrEqual(2);
+    expect(player.activeBackend).toBe('youtube');
+    expect(youtube.loads.at(-1)?.source).toBe('track-1');
+  });
+
+  it('resuelve audio directo automáticamente para una pista de YouTube', async () => {
+    const youtube = new MockBackend();
+    const html = new MockBackend();
+    const player = new PlayerEngine(youtube, null, html);
+    player.setAudioSourceResolver(async () => 'https://example.com/resuelto.mp3');
+
+    player.playQueue([track()]);
+    await Promise.resolve();
+
+    expect(html.loads.at(-1)?.source).toBe('https://example.com/resuelto.mp3');
+    expect(player.activeBackend).toBe('html');
+  });
+
+  it('fallback transparente a YouTube', () => {
+    const youtube = new MockBackend();
+    const html = new MockBackend();
+    const player = new PlayerEngine(youtube, null, html);
+
+    player.playQueue([track()]);
+
+    expect(player.activeBackend).toBe('youtube');
+    expect(youtube.loads.at(-1)?.source).toBe('track-1');
   });
 });
