@@ -4021,7 +4021,7 @@ kbd {
    se queda pegado al borde: nunca se sale de la pantalla (YouTube exige que se vea).
    ====================================================================== */
 :root {
-  --video-top: 25px; --video-right: 25px; /* ← POSICIÓN DEL VÍDEO: cambia solo estos dos números */
+  --video-top: 999px; --video-right: 999px; /* ← POSICIÓN DEL VÍDEO: cambia solo estos dos números */
 
   /* Tamaño: 16:9 como los vídeos (sin franjas negras) y nunca menos de 200 px de alto. */
   --vid-w: 356px;
