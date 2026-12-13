@@ -4012,20 +4012,29 @@ kbd {
 }
 
 /* ======================================================================
-   POSICIÓN DEL VÍDEO DE YOUTUBE
-   Es la misma en toda la app (navegando, «Sonando» y «Cola»). Se cambia en
-   UNA línea: la de --video-top y --video-right, justo aquí debajo.
+   POSICIÓN DEL VÍDEO DE YOUTUBE (navegando por la app)
+   Se cambia en UNA línea: la de --video-top y --video-right, justo aquí debajo.
      --video-top   = distancia desde el borde de ARRIBA de la pantalla
      --video-right = distancia desde el borde DERECHO de la pantalla
-   Admite px, % o calc(). Si el número es tan grande que el vídeo se saldría,
-   se queda pegado al borde: nunca se sale de la pantalla (YouTube exige que se vea).
+   Admite px, % o calc(). Si un número se pasa, el vídeo se queda pegado al borde:
+   nunca se sale de la pantalla (YouTube exige que se vea) ni tapa la barra de abajo
+   (pestañas y mini-reproductor). Ej.: --video-top: 9999px  → justo encima del mini-reproductor.
+   En «Sonando» y «Cola» el vídeo va centrado encima de la portada grande / de su hueco.
    ====================================================================== */
 :root {
-  --video-top: 40px; --video-right: 40px; /* ← POSICIÓN DEL VÍDEO: cambia solo estos dos números */
+  --video-top: 9999px; --video-right: calc(50% - 178px); /* ← POSICIÓN DEL VÍDEO: cambia solo estos dos valores */
 
   /* Tamaño: 16:9 como los vídeos (sin franjas negras) y nunca menos de 200 px de alto. */
   --vid-w: 356px;
   --vid-h: calc(var(--vid-w) * 9 / 16);
+  /* Lo más abajo que puede llegar: encima del mini-reproductor y las pestañas. */
+  --video-floor: calc(var(--safe-bottom) + var(--tab-h) + var(--mini-h) + 20px);
+}
+
+@media (min-width: 900px) {
+  :root {
+    --video-floor: calc(var(--mini-h) + 32px);
+  }
 }
 
 .yt-stage {
@@ -4045,7 +4054,7 @@ kbd {
 .yt-stage--dock,
 .yt-stage--full,
 body.fp-queue .yt-stage--full {
-  top: clamp(0px, var(--video-top), calc(100dvh - var(--vid-h)));
+  top: clamp(var(--safe-top), var(--video-top), calc(100dvh - var(--vid-h) - var(--video-floor)));
   right: clamp(0px, var(--video-right), calc(100vw - var(--vid-w)));
   bottom: auto;
   left: auto;
@@ -4055,6 +4064,14 @@ body.fp-queue .yt-stage--full {
   box-shadow: none;
   /* Por encima de todo (avisos, menús…): YouTube exige que nada tape el vídeo mientras suena. */
   z-index: 1000;
+}
+
+/* Hueco del vídeo en «Cola» (en «Sonando» el vídeo va sobre la portada). No pinta nada. */
+.now-video {
+  flex: none;
+  align-self: center;
+  width: var(--vid-w);
+  height: var(--vid-h);
 }
 
 /* «Sonando»: cabecera arriba, la portada grande en medio, y los datos y controles abajo.

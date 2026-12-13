@@ -62,11 +62,11 @@ export function FullPlayer() {
         </header>
       </div>
 
-      {/* El vídeo de YouTube no ocupa sitio aquí: flota donde diga --video-top / --video-right (styles.css). */}
+      {/* El vídeo de YouTube se centra encima del elemento con data-video-anchor (ver VideoStage). */}
       {playerTab === 'now' ? (
         <>
           <div className="fullplayer__mid">
-            <div className="full-cover">
+            <div className="full-cover" data-video-anchor>
               <TrackArt track={track} size="large" eager />
             </div>
           </div>
@@ -78,6 +78,7 @@ export function FullPlayer() {
       ) : (
         <div className="fullplayer__mid fullplayer__mid--queue">
           <NowInfo onArtist={goArtist} />
+          <div className="now-video" data-video-anchor aria-hidden="true" />
           <QueueView />
         </div>
       )}
