@@ -1443,8 +1443,8 @@ img {
 
 /* Mini-reproductor: el vídeo ocupa el sitio de la carátula, a la izquierda de la tarjeta. */
 .yt-stage--dock {
-  left: calc(var(--safe-left) + 12px + 10px);
-  bottom: calc(var(--safe-bottom) + var(--tab-h) + 8px + 10px);
+  left: 999;
+  bottom: 999;
   width: var(--yt-min);
   height: var(--yt-min);
 }
@@ -1452,8 +1452,8 @@ img {
 /* "Sonando": en la ficha de debajo de la portada, a la izquierda del título. */
 .yt-stage--full {
   z-index: 45;
-  top: calc(var(--cover-top) + var(--cover) + 12px);
-  left: calc(50% + (var(--safe-left) - var(--safe-right)) / 2 - var(--now-w) / 2);
+  top: 999;
+  left: 999;
   width: var(--yt-min);
   height: var(--yt-min);
 }
