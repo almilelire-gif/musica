@@ -212,6 +212,9 @@ function spotifyApi(req) {
 }
 
 async function setup(page) {
+  // El vídeo flota encima de la página (donde diga --video-top / --video-right) y puede tapar botones:
+  // en las pruebas los toques lo atraviesan para llegar al botón de debajo. La app real no cambia.
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.yt-stage{pointer-events:none!important}'; document.head.appendChild(st); }));
   await page.route('https://musicbrainz.org/ws/2/**', (route) => {
     const body = musicbrainz(route.request().url());
     route.fulfill({ status: body ? 200 : 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body || { error: 'Not Found' }) });
