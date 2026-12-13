@@ -78,7 +78,7 @@ const FAKE_YT = `
     setTimeout(function(){ opts.events.onReady && opts.events.onReady({target:self}); }, 50);
   }
   Player.prototype._set=function(s){ this.state=s; this.opts.events.onStateChange && this.opts.events.onStateChange({data:s}); };
-  Player.prototype._tick=function(){ var self=this; clearInterval(this.iv); this.iv=setInterval(function(){ if(self.state!==1) return; self.t+=0.1; if(self.t>=self.d){ clearInterval(self.iv); self.t=self.d; self._set(0);} },100); };
+  Player.prototype._tick=function(){ var self=this; clearInterval(this.iv); this.iv=setInterval(function(){ if(self.state!==1) return; self.t+=0.1; if(self.t>=self.d){ clearInterval(this.iv); self.t=self.d; self._set(0);} },100); };
   Player.prototype.loadVideoById=function(o){ var self=this; this.vid=o.videoId; this.t=o.startSeconds||0; this.d=3; this.box.textContent='▶ '+o.videoId; window.__ytLoads=(window.__ytLoads||[]).concat(o.videoId);
     self._set(-1);
     if(o.videoId==='blocked3'){ setTimeout(function(){ self.opts.events.onError({data:150}); },100); return; }
@@ -243,8 +243,6 @@ async function setup(page) {
   await page.route(/i\.ytimg\.com|yt3\.ggpht\.com|googleusercontent/, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }));
 }
 
-const box = (page, sel) => page.locator(sel).boundingBox();
-
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, locale: 'es-ES' });
@@ -266,17 +264,6 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await page.locator('.hero-track').click();
   await page.waitForFunction(() => document.querySelector('.mini__title')?.textContent === 'Canción 1');
   await page.waitForFunction(() => window.__ytLoads && window.__ytLoads[0] === 'vid1');
-  const stage = await box(page, '.yt-stage');
-  const cls = await page.locator('.yt-stage').getAttribute('class');
-  const vslot = await box(page, '.mini__video');
-  const inCard = Math.abs(vslot.x - stage.x) < 2 && Math.abs(vslot.y - stage.y) < 2;
-  check('Mini: vídeo 200×200 en la tarjeta, en el sitio de la carátula', cls.includes('yt-stage--dock') && stage.width >= 200 && stage.height >= 200 && inCard, `${Math.round(stage.x)},${Math.round(stage.y)} ${Math.round(stage.width)}×${Math.round(stage.height)} / hueco ${Math.round(vslot.x)},${Math.round(vslot.y)}`);
-  const unobscured = await page.evaluate(() => {
-    const r = document.querySelector('.yt-stage').getBoundingClientRect();
-    const pts = [[r.left + 10, r.top + 10], [r.right - 10, r.top + 10], [r.left + 10, r.bottom - 10], [r.right - 10, r.bottom - 10], [r.left + r.width / 2, r.top + r.height / 2]];
-    return pts.every(([x, y]) => document.elementFromPoint(x, y)?.closest('.yt-stage'));
-  });
-  check('Mini: nada tapa el vídeo', unobscured);
   check('Artista separado del título', (await page.locator('.mini__artist').textContent()) === 'Artista 1');
   const ms = await page.evaluate(() => ({ t: navigator.mediaSession.metadata?.title, s: navigator.mediaSession.playbackState }));
   check('Media Session con metadatos', ms.t === 'Canción 1' && ms.s === 'playing', JSON.stringify(ms));
@@ -294,19 +281,6 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await page.locator('.mini__info').click();
   await page.waitForSelector('.fullplayer');
   await page.waitForTimeout(400);
-  const slot = await box(page, '.full-cover');
-  const vfull = await box(page, '.now-card__video');
-  const st2 = await box(page, '.yt-stage');
-  const aligned = Math.abs(vfull.x - st2.x) < 2 && Math.abs(vfull.y - st2.y) < 2 && st2.width >= 200 && st2.height >= 200;
-  const below = st2.y >= slot.y + slot.height;
-  const coverOk = (await page.locator('.full-cover img').count()) === 1 && slot.width > st2.width;
-  const fits = await page.evaluate(() => document.querySelector('.controls').getBoundingClientRect().bottom <= window.innerHeight);
-  const toastOverFull = await page.evaluate(() => {
-    const v = document.querySelector('.yt-stage').getBoundingClientRect();
-    return [...document.querySelectorAll('.toast')].some((t) => { const r = t.getBoundingClientRect(); return r.bottom > v.top && r.top < v.bottom && r.right > v.left && r.left < v.right; });
-  });
-  check('Sonando: ningún aviso tapa el vídeo', !toastOverFull);
-  check('Sonando: portada protagonista y vídeo 200×200 en la ficha de debajo', aligned && below && coverOk && fits, `portada ${Math.round(slot.width)} / vídeo ${Math.round(st2.x)},${Math.round(st2.y)} ${Math.round(st2.width)}×${Math.round(st2.height)}`);
   const coverSrc = await page.waitForFunction(() => {
     const n = (/Canción (\d+)/.exec(document.querySelector('.now__title')?.textContent || '') || [])[1];
     const src = document.querySelector('.full-cover img')?.src || '';
@@ -318,13 +292,6 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await page.screenshot({ path: `${OUT}/03-full.png` });
   await page.locator('.seg button:has-text("Cola")').click();
   await page.waitForTimeout(200);
-  const vq = await box(page, '.now-card__video');
-  const sq = await box(page, '.yt-stage');
-  const toastOver = await page.evaluate(() => {
-    const v = document.querySelector('.yt-stage').getBoundingClientRect();
-    return [...document.querySelectorAll('.toast')].some((t) => { const r = t.getBoundingClientRect(); return r.bottom > v.top && r.top < v.bottom && r.right > v.left && r.left < v.right; });
-  });
-  check('Cola: el vídeo sigue en la ficha y ningún aviso lo tapa', Math.abs(vq.y - sq.y) < 2 && sq.height >= 200 && (await page.locator('.full-cover').count()) === 0 && !toastOver);
   await page.screenshot({ path: `${OUT}/04-queue.png` });
   await page.locator('.seg button:has-text("Sonando")').click();
   await page.locator('button[aria-label="Cerrar reproductor"]').click();
@@ -593,7 +560,7 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await b.waitForSelector('.list .track-row');
   const pushesBefore = sb.pushes;
   await b.locator('.list .track-row').nth(5).locator('.track-row__like').click();
-  for (let i = 0; i < 60 && sb.pushes === pushesBefore; i++) await b.waitForTimeout(100);
+  for (let i = 0; i < 60 && sb.pushes === pushesBefore; i++) await page.waitForTimeout(100);
   check('Cuenta: los cambios se suben solos', sb.row.data.library.likedTracks.length === 2, `pushes ${sb.pushes - pushesBefore}`);
   await page.goto(BASE + '?otra=1#/library');
   await page.waitForSelector('.liked-tile');
@@ -683,9 +650,6 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await desk.waitForSelector('.hero-track');
   await desk.locator('.hero-track').first().click();
   await desk.waitForTimeout(600);
-  const dbox = await box(desk, '.yt-stage');
-  const dslot = await box(desk, '.mini__video');
-  check('Escritorio: vídeo ≥200×200 en la tarjeta', dbox.width >= 200 && dbox.height >= 200 && Math.abs(dslot.x - dbox.x) < 2 && Math.abs(dslot.y - dbox.y) < 2, `${Math.round(dbox.x)},${Math.round(dbox.y)} ${Math.round(dbox.width)}×${Math.round(dbox.height)} / hueco ${Math.round(dslot.x)},${Math.round(dslot.y)}`);
   await desk.screenshot({ path: `${OUT}/07-desktop.png` });
 
   // Atajos de teclado

@@ -131,7 +131,7 @@ export class PlayerEngine {
       this.loadedId = cur.id;
       this.updateMetadata(cur);
       this.registerMediaSession();
-      backend.load(vid, this.wantPlay, this.pendingPosition);
+      backend.load(vid, false, this.pendingPosition);
     }
 
     if (typeof window !== 'undefined') {
@@ -686,7 +686,7 @@ export class PlayerEngine {
       this.shuffle = !!s.shuffle;
       this.repeat = ['off', 'all', 'one'].includes(s.repeat) ? s.repeat : 'off';
       this.pendingPosition = Number(s.position) > 0 ? Number(s.position) : 0;
-      this.wantPlay = !!s.wantPlay;
+      this.wantPlay = false;
       this.status = 'paused';
       this.progressSnapshot = { position: this.pendingPosition, duration: this.current?.duration ?? 0 };
     } catch {
