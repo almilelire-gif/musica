@@ -3,6 +3,7 @@ import { useIsLiked } from '../library/store';
 import { usePop } from './usePop';
 import { likeLabel, toggleLike } from '../library/like';
 import { TrackArt } from './Artwork';
+import { PlayLoader } from './Mascot';
 import { IconChevronDown, IconHeart, IconNext, IconPause, IconPlay } from './Icons';
 import { ProgressLine } from './SeekBar';
 import { ui, useUi } from './ui';
@@ -36,7 +37,7 @@ export function MiniPlayer() {
       }}
       aria-label={playing ? 'Pausar' : 'Reproducir'}
     >
-      {status === 'loading' ? <span className="spinner spinner--sm" aria-hidden="true" /> : playing ? <IconPause size={24} /> : <IconPlay size={24} />}
+      {status === 'loading' ? <PlayLoader size={24} /> : playing ? <IconPause size={24} /> : <IconPlay size={24} />}
     </button>
   );
   const next = (

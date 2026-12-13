@@ -48,3 +48,16 @@ export function MascotLoader({ size = 44 }: { size?: number }) {
     </span>
   );
 }
+
+/**
+ * Carga dentro del botón de play (al cambiar de canción o mientras arranca):
+ * la mascota mira a un lado y a otro, con un botecito, como buscando la canción.
+ * Toma el color del icono del botón.
+ */
+export function PlayLoader({ size = 26 }: { size?: number }) {
+  return (
+    <span className="play-loader" aria-hidden="true">
+      <LogoMark size={size} />
+    </span>
+  );
+}

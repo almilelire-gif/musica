@@ -5,6 +5,7 @@ import { useIsLiked } from '../library/store';
 import { usePop } from './usePop';
 import { likeLabel, toggleLike } from '../library/like';
 import { TrackArt } from './Artwork';
+import { PlayLoader } from './Mascot';
 import { IconChevronDown, IconClose, IconHeart, IconMore, IconNext, IconPause, IconPlay, IconPrev, IconRepeat, IconShuffle } from './Icons';
 import { SeekBar } from './SeekBar';
 import { SleepTimer } from './SleepTimer';
@@ -130,7 +131,7 @@ function NowControls() {
           <IconPrev size={30} />
         </button>
         <button className="play-btn play-btn--lg" onClick={() => player.toggle()} aria-label={playing ? 'Pausar' : 'Reproducir'}>
-          {status === 'loading' ? <span className="spinner spinner--dark" aria-hidden="true" /> : playing ? <IconPause size={30} /> : <IconPlay size={30} />}
+          {status === 'loading' ? <PlayLoader size={36} /> : playing ? <IconPause size={30} /> : <IconPlay size={30} />}
         </button>
         <button className="icon-btn" onClick={() => player.next()} aria-label="Siguiente">
           <IconNext size={30} />

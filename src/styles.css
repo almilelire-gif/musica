@@ -4176,3 +4176,47 @@ body.fp-queue .yt-stage--full {
 .mini .mini__hide {
   align-self: center;
 }
+
+/* ---------- Carga en el botón de play: la mascota buscando la canción ---------- */
+.play-loader {
+  display: inline-flex;
+  color: currentColor;
+  transform-origin: 50% 85%;
+  animation: play-loader-look 0.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.play-loader svg {
+  display: block;
+}
+
+@keyframes play-loader-look {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-14deg);
+  }
+  25% {
+    transform: translateY(-3px) rotate(0deg) scale(1.06);
+  }
+  50% {
+    transform: translateY(0) rotate(14deg);
+  }
+  75% {
+    transform: translateY(-3px) rotate(0deg) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .play-loader {
+    animation: play-loader-pulse 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes play-loader-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
