@@ -4055,8 +4055,8 @@ kbd {
 .yt-stage--dock,
 .yt-stage--full,
 body.fp-queue .yt-stage--full {
-  top: clamp(var(--safe-top), var(--video-top), calc(100dvh - var(--vid-h) - var(--video-floor)));
-  right: clamp(0px, var(--video-right), calc(100vw - var(--vid-w)));
+  top: auto;
+  right: auto;
   bottom: auto;
   left: auto;
   width: var(--vid-w);
