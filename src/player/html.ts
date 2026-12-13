@@ -86,7 +86,10 @@ export class HtmlAudioBackend implements MediaBackend {
       await this.audio.play();
     } catch (error) {
       if (error instanceof DOMException && (error.name === 'AbortError' || error.name === 'NotAllowedError')) {
-        if (error.name === 'NotAllowedError') this.events?.blocked();
+        if (error.name === 'NotAllowedError') {
+          this.wantPlay = false;
+          this.events?.blocked();
+        }
         return;
       }
       this.events?.error('failed');

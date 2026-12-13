@@ -12,6 +12,7 @@ import { SleepTimer } from './SleepTimer';
 import { formatTime } from './format';
 import { ui, useUi } from './ui';
 import { artistPath } from './TrackMenu';
+import { directAudioUrl } from '../api/types';
 
 export function FullPlayer() {
   const { playerOpen, playerTab } = useUi();
@@ -108,7 +109,7 @@ function NowInfo({ onArtist }: { onArtist: () => void }) {
         <SleepTimer />
         {track.permalink && (
           <a className="attribution" href={track.permalink} target="_blank" rel="noreferrer">
-            Ver en YouTube
+            {directAudioUrl(track) ? 'Ver fuente de audio' : 'Ver en YouTube'}
           </a>
         )}
       </div>
