@@ -8,7 +8,7 @@
 // La clave se inyecta al compilar (VITE_YOUTUBE_API_KEY). Viaja dentro de la web, así que DEBE
 // estar restringida en Google Cloud a este dominio y solo a la YouTube Data API v3.
 
-import { compact, dedupeArtists, dedupeTracks, splitArtists } from './dedupe';
+import { compact, dedupeArtists, dedupeTracks, primaryArtist, splitArtists } from './dedupe';
 import type { Artist, Artwork, Playlist, Track } from './types';
 
 const API = 'https://www.googleapis.com/youtube/v3';
@@ -282,6 +282,53 @@ export function pickArtists(channels: Artist[], counts: Map<string, number>, que
     .slice(0, 8);
 }
 
+/** Versiones que no son la canción original (salvo que se pidan expresamente). */
+const NOT_ORIGINAL = /\b(live|en vivo|en directo|cover|karaoke|sped ?up|slowed|reverb|8d|instrumental|reaccion|reaction|tutorial|remix|acustic[oa]?|acoustic|nightcore|letra|lyrics?)\b/;
+
+/** Título sin "(feat. …)", "(with …)" ni "- Remastered": lo que hay que encontrar en el vídeo. */
+export function coreTitle(title: string): string {
+  return norm(title.replace(/\s*[([](feat|ft|with|con|prod)\.?[^)\]]*[)\]]/gi, '').replace(/\s+-\s+(remaster|remastered|radio edit).*$/i, ''));
+}
+
+/**
+ * Elige, entre los resultados de una búsqueda, el vídeo que mejor corresponde a una canción:
+ * mismo título, del canal del artista (o su canal "Topic" de audio oficial), duración parecida
+ * y que no sea un directo, versión o remezcla que no se ha pedido. null si ninguno convence.
+ */
+export function pickVideo(candidates: Track[], artist: string, title: string, duration = 0): Track | null {
+  const want = coreTitle(title);
+  const wantC = compact(want);
+  const main = compact(primaryArtist(artist));
+  const all = splitArtists(artist).map(compact);
+  let best: { t: Track; score: number } | null = null;
+  for (const t of candidates) {
+    const got = coreTitle(t.title);
+    const gotC = compact(got);
+    if (!gotC || !wantC) continue;
+    let score = 0;
+    if (gotC === wantC) score += 6;
+    else if (gotC.includes(wantC) || wantC.includes(gotC)) score += 4;
+    else continue;
+    const channel = compact(cleanChannelName(t.channel ?? ''));
+    const credited = compact(t.artist.name);
+    if (channel && channel === main) score += 4;
+    else if (channel && all.includes(channel)) score += 3;
+    else if (credited.includes(main)) score += 2;
+    else score -= 2;
+    if (/\s-\s(Topic|Tema)$/i.test(t.channel ?? '') && (channel === main || all.includes(channel))) score += 1;
+    const extra = `${norm(t.title)} ${norm(t.channel ?? '')}`;
+    const m = NOT_ORIGINAL.exec(extra);
+    if (m && !NOT_ORIGINAL.test(norm(title))) score -= 6;
+    if (duration > 0 && t.duration > 0) {
+      const diff = Math.abs(t.duration - duration);
+      score += diff <= 3 ? 3 : diff <= 10 ? 2 : diff <= 30 ? 0 : -3;
+    }
+    score += Math.log10((t.views ?? 0) + 1) / 10;
+    if (!best || score > best.score) best = { t, score };
+  }
+  return best && best.score >= 6 ? best.t : null;
+}
+
 export interface SearchResult {
   tracks: Track[];
   artists: Artist[];
@@ -367,6 +414,21 @@ export const youtube = {
     if (!/^UC[\w-]+$/.test(channelId)) return [];
     return youtube.playlistTracks(`UU${channelId.slice(2)}`, max, signal, { dedupe: true });
   },
+
+  /** El vídeo oficial de una canción del catálogo (101 unidades; el resultado se guarda para todos). */
+  findVideo: async (artist: string, title: string, duration = 0, signal?: AbortSignal): Promise<Track | null> => {
+    const res = await get<{ items: Json[] }>(
+      '/search',
+      { part: 'snippet', q: `${primaryArtist(artist)} ${title}`, type: 'video', videoEmbeddable: true, videoSyndicated: true, maxResults: 10, safeSearch: 'none' },
+      signal,
+    );
+    const ids = (res.items ?? []).map((i) => i.id?.videoId as string);
+    if (!ids.length) return null;
+    return pickVideo(await videosByIds(ids, signal), artist, title, duration);
+  },
+
+  /** Datos actuales de un vídeo, o null si ya no existe o no se puede integrar (1 unidad). */
+  checkVideo: async (id: string, signal?: AbortSignal): Promise<Track | null> => (await videosByIds([id], signal))[0] ?? null,
 
   artist: async (id: string, signal?: AbortSignal): Promise<Artist> => {
     const res = await get<{ items: Json[] }>('/channels', { part: 'snippet,statistics,contentDetails,brandingSettings', id }, signal);

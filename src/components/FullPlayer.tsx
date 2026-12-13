@@ -9,6 +9,7 @@ import { SeekBar } from './SeekBar';
 import { SleepTimer } from './SleepTimer';
 import { formatTime } from './format';
 import { ui, useUi } from './ui';
+import { artistPath } from './TrackMenu';
 
 export function FullPlayer() {
   const { playerOpen, playerTab } = useUi();
@@ -36,7 +37,7 @@ export function FullPlayer() {
 
   const goArtist = () => {
     ui.closePlayer();
-    navigate(`/artist/${track.artist.id}`);
+    navigate(artistPath(track.artist));
   };
 
   return (

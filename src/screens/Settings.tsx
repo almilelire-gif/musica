@@ -53,6 +53,7 @@ export function SettingsScreen() {
     stats.clear();
     try {
       for (const k of Object.keys(localStorage)) if (k.startsWith('musica.')) localStorage.removeItem(k);
+      for (const k of Object.keys(sessionStorage)) if (k.startsWith('musica.')) sessionStorage.removeItem(k);
     } catch {
       /* sin almacenamiento */
     }

@@ -13,6 +13,8 @@ import { PlaylistPicker } from './components/PlaylistPicker';
 import { UserPlaylistScreen } from './screens/UserPlaylist';
 import { SharedScreen } from './screens/Shared';
 import { MixScreen, RadioScreen, ReleasesScreen, SummaryScreen } from './screens/Discover';
+import { AlbumScreen } from './screens/Album';
+import { ImportSpotifyScreen } from './screens/ImportSpotify';
 import { ArtistScreen } from './screens/Artist';
 import { GenreScreen } from './screens/Genre';
 import { Home } from './screens/Home';
@@ -93,6 +95,8 @@ function Shell() {
           <Route path="/shared" element={<SharedScreen />} />
           <Route path="/mix/:id" element={<MixScreen />} />
           <Route path="/radio/:id" element={<RadioScreen />} />
+          <Route path="/album/:id" element={<AlbumScreen />} />
+          <Route path="/import/spotify" element={<ImportSpotifyScreen />} />
           <Route path="/releases" element={<ReleasesScreen />} />
           <Route path="/summary" element={<SummaryScreen />} />
           <Route path="/settings" element={<SettingsScreen />} />

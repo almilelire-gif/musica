@@ -50,6 +50,8 @@ function api(url) {
     calls.queries.push(q.q);
     if (q.q === 'agotado') return { status: 403, body: { error: { code: 403, message: 'quota', errors: [{ reason: 'quotaExceeded' }] } } };
     if (q.type === 'playlist') return { status: 200, body: { items: ['PLa', 'PLb', 'PLc'].map((id) => ({ id: { kind: 'youtube#playlist', playlistId: id } })) } };
+    const song = /^Artista (\d+) Canción (\d+)$/.exec(q.q || '');
+    if (song) return { status: 200, body: { items: [`vid${song[2]}`, 'vid30', 'vid31'].map((videoId) => ({ id: { kind: 'youtube#video', videoId } })) } };
     return { status: 200, body: { items: ALL.slice(5, 30).map((v) => ({ id: { kind: 'youtube#video', videoId: v.id } })) } };
   }
   calls.other++;
@@ -99,7 +101,7 @@ const check = (name, ok, extra = '') => {
 };
 
 // Supabase simulado: Auth (enlace por correo) y la tabla de bibliotecas (una fila).
-const sb = { otp: [], row: null, pushes: 0 };
+const sb = { otp: [], row: null, pushes: 0, videos: { 't:artista9|cancion9': 'vid9' } };
 const SB_USER = { id: 'u1', email: 'yo@mile.app' };
 function supabase(req) {
   const u = new URL(req.url());
@@ -130,11 +132,86 @@ function supabase(req) {
     case 'DELETE /rest/v1/libraries':
       sb.row = null;
       return json(204);
+    case 'GET /rest/v1/video_map': {
+      const keys = (/in\.\((.*)\)/.exec(u.searchParams.get('key') || '') || [, ''])[1].split(',').map((k) => k.replace(/^"|"$/g, ''));
+      return json(200, keys.filter((k) => sb.videos[k]).map((k) => ({ key: k, video_id: sb.videos[k], updated_at: new Date().toISOString() })));
+    }
+    case 'POST /rest/v1/video_map':
+      if (!/^Bearer AT/.test(req.headers()['authorization'] || '')) return json(401, { msg: 'auth' });
+      for (const r of body) sb.videos[r.key] = r.video_id;
+      return json(201);
   }
   return json(404, { msg: 'nf' });
 }
 
+// MusicBrainz simulado. "Artista 1" tiene un homónimo (un DJ húngaro) que no debe salir.
+const mbCalls = [];
+function musicbrainz(url) {
+  const u = new URL(url);
+  const p = u.pathname.replace('/ws/2', '');
+  const q = Object.fromEntries(u.searchParams);
+  mbCalls.push(p + (q.artist ? `?artist=${q.artist}` : '') + (q['release-group'] ? `?rg=${q['release-group']}` : ''));
+  if (p === '/artist') {
+    const name = (/artist:"([^"]+)"/.exec(q.query) || [, ''])[1];
+    return { artists: [
+      { id: 'mb-homo', name, country: 'HU', disambiguation: 'drum & bass dj', score: 100 },
+      { id: `mb-${name.replace(/\D/g, '')}`, name, country: 'ES', disambiguation: 'Spanish singer', score: 98 },
+    ] };
+  }
+  if (p === '/artist/mb-1') return { id: 'mb-1', relations: [{ type: 'youtube', url: { resource: 'https://www.youtube.com/channel/UC1' } }] };
+  if (p.startsWith('/artist/')) return { relations: [] };
+  if (p === '/release-group' && q.artist === 'mb-homo') return { 'release-groups': [{ id: 'rg-dj', title: 'Bass Session', 'primary-type': 'Album', 'first-release-date': '2019-01-01', 'artist-credit': [{ name: 'DJ' }] }] };
+  if (p === '/release-group' && q.artist) return { 'release-groups': [
+    { id: 'rg-single', title: 'Canción 12', 'primary-type': 'Single', 'first-release-date': '2026-01-02', 'artist-credit': [{ name: 'Artista 1' }] },
+    { id: 'rg-album', title: 'Disco Uno', 'primary-type': 'Album', 'first-release-date': '2026-03-01', 'artist-credit': [{ name: 'Artista 1' }] },
+    { id: 'rg-comp', title: 'Grandes éxitos', 'primary-type': 'Album', 'secondary-types': ['Compilation'], 'first-release-date': '2026-05-01', 'artist-credit': [{ name: 'Artista 1' }] },
+  ] };
+  if (p === '/release-group') return { 'release-groups': [] };
+  if (p === '/release') {
+    const tr = (n, title, credit, isrc) => ({ id: `t${n}`, title, length: 190000, 'artist-credit': [{ name: credit }], recording: { id: `rec${n}`, isrcs: isrc ? [isrc] : [] } });
+    return { releases: [{ id: 'r1', status: 'Official', title: 'Disco Uno', date: '2026-03-01', 'artist-credit': [{ name: 'Artista 1' }], 'release-group': { id: 'rg-album', 'primary-type': 'Album', 'first-release-date': '2026-03-01' },
+      media: [{ tracks: [tr(7, 'Canción 7', 'Artista 7', 'ISRC7'), tr(8, 'Canción 8', 'Artista 8', 'ISRC8'), tr(99, 'Sin vídeo', 'Artista 1')] }] }] };
+  }
+  return null;
+}
+
+// Spotify simulado: tu cuenta tiene una playlist tuya y otra que sigues (de otra persona).
+const spCalls = [];
+function spotifyApi(req) {
+  const u = new URL(req.url());
+  spCalls.push(u.pathname);
+  if (req.headers()['authorization'] !== 'Bearer SPTOKEN') return { status: 401, body: { error: { status: 401 } } };
+  if (u.pathname === '/v1/me') return { status: 200, body: { id: 'yo' } };
+  if (u.pathname === '/v1/me/playlists') return { status: 200, body: { items: [{ id: 'p1', name: 'Mi lista de Spotify', owner: { id: 'yo' }, items: { total: 3 } }, { id: 'p2', name: 'Éxitos de otro', owner: { id: 'otro' }, items: { total: 50 } }], next: null } };
+  if (u.pathname === '/v1/playlists/p1/items') return { status: 200, body: { items: [
+    { item: { id: 'sp10', type: 'track', name: 'Canción 10', artists: [{ name: 'Artista 10' }], duration_ms: 190000, external_ids: { isrc: 'ISRC10' }, album: { name: 'X' } } },
+    { is_local: true, item: { id: null, type: 'track', name: 'Archivo local', artists: [{ name: 'Yo' }] } },
+    { item: { id: 'ep1', type: 'episode', name: 'Un podcast' } },
+    { track: { id: 'sp11', type: 'track', name: 'Canción 11', artists: [{ name: 'Artista 11' }, { name: 'Invitado' }], duration_ms: 190000 } },
+  ], next: null } };
+  return { status: 404, body: {} };
+}
+
 async function setup(page) {
+  await page.route('https://musicbrainz.org/ws/2/**', (route) => {
+    const body = musicbrainz(route.request().url());
+    route.fulfill({ status: body ? 200 : 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body || { error: 'Not Found' }) });
+  });
+  await page.route('https://coverartarchive.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: png }));
+  await page.route('https://accounts.spotify.com/authorize?**', (route) => {
+    const q = new URL(route.request().url()).searchParams;
+    route.fulfill({ status: 302, headers: { location: `${q.get('redirect_uri')}?code=CODE&state=${q.get('state')}` } });
+  });
+  await page.route('https://accounts.spotify.com/api/token', (route) => {
+    const body = new URLSearchParams(route.request().postData() || '');
+    const ok = body.get('code') === 'CODE' && body.get('client_id') === 'test-spotify' && (body.get('code_verifier') || '').length >= 43;
+    route.fulfill({ status: ok ? 200 : 400, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(ok ? { access_token: 'SPTOKEN', expires_in: 3600 } : { error: 'invalid_grant' }) });
+  });
+  await page.route('https://api.spotify.com/v1/**', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    const r = spotifyApi(route.request());
+    route.fulfill({ status: r.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(r.body) });
+  });
   await page.route('https://test.supabase.co/**', (route) => {
     const r = supabase(route.request());
     route.fulfill({ status: r.status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }, body: r.body });
@@ -359,7 +436,7 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await page.locator('button:has-text("Sí, borrar playlist")').click();
   await page.waitForURL(/#\/library/);
   await page.waitForSelector('.my-pl');
-  check('Borrar playlist', (await page.locator('.my-pl:not(.my-pl--new)').count()) === 2);
+  check('Borrar playlist', (await page.locator('.my-pl:not(.my-pl--new):not(.my-pl--spotify)').count()) === 2);
   await page.screenshot({ path: `${OUT}/11-library.png` });
   await page.locator('.import-btn').click();
   await page.locator('#import-url').fill('https://www.youtube.com/playlist?list=PLb1234567890&si=x');
@@ -421,7 +498,7 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await page.waitForSelector('.toast:has-text("Copia importada")');
   await page.goto(BASE + '#/library');
   await page.waitForSelector('.my-pl');
-  check('Importar copia recupera la biblioteca', (await page.locator('.my-pl:not(.my-pl--new)').count()) === 2 && /1 canción/.test(await page.locator('.liked-tile').textContent()));
+  check('Importar copia recupera la biblioteca', (await page.locator('.my-pl:not(.my-pl--new):not(.my-pl--spotify)').count()) === 2 && /1 canción/.test(await page.locator('.liked-tile').textContent()));
 
   // Historial de búsqueda
   await page.goto(BASE + '#/search');
@@ -482,7 +559,7 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await b.waitForSelector('.account .hint:has-text("sincronizada")');
   await b.goto(BASE + '#/library');
   await b.waitForSelector('.my-pl');
-  check('Cuenta: otro móvil pegando el enlace recibe la biblioteca', (await b.locator('.my-pl:not(.my-pl--new)').count()) === 2 && /1 canción/.test(await b.locator('.liked-tile').textContent()));
+  check('Cuenta: otro móvil pegando el enlace recibe la biblioteca', (await b.locator('.my-pl:not(.my-pl--new):not(.my-pl--spotify)').count()) === 2 && /1 canción/.test(await b.locator('.liked-tile').textContent()));
   await b.goto(BASE + '#/top/MX');
   await b.waitForSelector('.list .track-row');
   const pushesBefore = sb.pushes;
@@ -498,6 +575,77 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   await b.waitForSelector('.account input[type=email]');
   check('Cuenta: cerrar sesión', true);
   await ctxB.close();
+
+  // Catálogo: discografía (MusicBrainz) y vídeo buscado al reproducir
+  const ctxC = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 1, locale: 'es-ES' });
+  const c = await ctxC.newPage();
+  c.on('pageerror', (e) => errors.push(String(e)));
+  await setup(c);
+  await c.goto(BASE + '#/artist/UC1');
+  await c.waitForSelector('section:has-text("Discografía") .card--release', { timeout: 15000 });
+  const disco = await c.locator('section:has-text("Discografía") .card__title').allTextContents();
+  check('Artista: discografía del catálogo, sin recopilatorios ni el homónimo', disco.join('|') === 'Disco Uno|Canción 12' && !mbCalls.includes('/release-group?artist=mb-homo'), disco.join(' / '));
+  check('Artista: reconoce al artista por su canal de YouTube', mbCalls.includes('/artist/mb-1'), mbCalls.join(' '));
+  await c.locator('.chip:has-text("Singles")').click();
+  check('Discografía: filtro por tipo', (await c.locator('section:has-text("Discografía") .card--release').count()) === 1);
+  await c.locator('.chip:has-text("Todo")').click();
+  await c.screenshot({ path: `${OUT}/15-discografia.png` });
+  await c.locator('.card--release:has-text("Disco Uno")').click();
+  await c.waitForSelector('.page .hero__title:has-text("Disco Uno")');
+  const albumRows = await c.locator('.list .track-row').count();
+  check('Disco: portada, datos y canciones', albumRows === 3 && /Álbum/.test(await c.locator('.hero__kind').textContent()) && /MusicBrainz/.test(await c.locator('.credit').textContent()));
+  await c.screenshot({ path: `${OUT}/16-disco.png` });
+  const searchesBefore = calls.search;
+  await c.locator('.list .track-row').first().locator('.track-row__main').click();
+  await c.waitForFunction(() => (window.__ytLoads || []).includes('vid7'), null, { timeout: 8000 });
+  check('Disco: al tocar una canción se busca su vídeo oficial y suena', calls.queries.includes('Artista 7 Canción 7') && (await c.locator('.mini__title').textContent()) === 'Canción 7');
+  const cached = await c.evaluate(() => JSON.parse(localStorage.getItem('musica.videomap.v1') || '{}'));
+  check('El vídeo encontrado se guarda (ISRC y artista|título)', cached['isrc:ISRC7']?.v === 'vid7' && cached['t:artista7|cancion7']?.v === 'vid7');
+  await c.waitForFunction(() => (window.__ytLoads || []).includes('vid8'), null, { timeout: 10000 });
+  check('Pasa sola a la siguiente canción del disco', true);
+  await c.waitForFunction(() => /no se puede reproducir/.test(document.querySelector('.toast')?.textContent || ''), null, { timeout: 10000 });
+  check('Una canción sin vídeo avisa y no se queda colgada', true);
+  const s7 = calls.search;
+  await c.locator('.list .track-row').first().locator('.track-row__main').click();
+  await c.waitForTimeout(800);
+  check('Volver a ponerla no gasta cupo (sale de la caché)', calls.search === s7 && (await c.evaluate(() => window.__ytLoads.at(-1))) === 'vid7', `búsquedas ${searchesBefore}→${calls.search}`);
+
+  // Importar de Spotify: con archivo de datos de la cuenta
+  await c.goto(BASE + '#/library');
+  await c.waitForSelector('.my-pl--spotify .icon-spotify');
+  check('Biblioteca: «Importar de Spotify» con su logotipo', true);
+  await c.locator('.my-pl--spotify').click();
+  await c.waitForSelector('.import-page');
+  await c.screenshot({ path: `${OUT}/17-spotify.png` });
+  const dataFile = JSON.stringify({ playlists: [
+    { name: 'Para el coche', items: [{ track: { trackName: 'Canción 9', artistName: 'Artista 9', trackUri: 'spotify:track:aaaaaaaaaaaaaaaaaaaaaa' } }, { track: { trackName: 'Canción 6', artistName: 'Artista 6', trackUri: 'spotify:track:bbbbbbbbbbbbbbbbbbbbbb' } }] },
+    { name: 'Gym', items: [{ track: { trackName: 'Canción 5', artistName: 'Artista 5', trackUri: 'spotify:track:cccccccccccccccccccccc' } }] },
+  ] });
+  await c.setInputFiles('#spotify-file', { name: 'Playlist1.json', mimeType: 'application/json', buffer: Buffer.from(dataFile) });
+  await c.waitForSelector('.import-found .import-item');
+  check('Spotify: lee Playlist1.json (datos de la cuenta)', (await c.locator('.import-found .import-item').count()) === 2);
+  await c.locator('.import-found button:has-text("Importar todas")').click();
+  await c.waitForSelector('.my-pl:has-text("Para el coche")');
+  check('Spotify: playlists importadas en tu biblioteca', (await c.locator('.my-pl:has-text("Gym")').count()) === 1);
+  await c.locator('.my-pl:has-text("Para el coche")').click();
+  await c.waitForSelector('.from-spotify');
+  const s9 = calls.search;
+  await c.locator('.list .track-row').first().locator('.track-row__main').click();
+  await c.waitForFunction(() => (window.__ytLoads || []).at(-1) === 'vid9', null, { timeout: 8000 });
+  check('Spotify: la canción suena con el vídeo de la caché compartida (sin gastar cupo)', calls.search === s9);
+  await c.screenshot({ path: `${OUT}/18-importada.png` });
+
+  // Importar de Spotify: conectando la cuenta (PKCE)
+  await c.goto(BASE + '#/import/spotify');
+  await c.locator('.btn--spotify').click();
+  await c.waitForSelector('.import-item:has-text("Mi lista de Spotify")', { timeout: 10000 });
+  check('Spotify: conecta y vuelve a la pantalla de importar', /#\/import\/spotify$/.test(c.url()) && !/code=/.test(c.url()), c.url());
+  check('Spotify: solo tus propias playlists', (await c.locator('.import-item:has-text("Éxitos de otro")').count()) === 0);
+  await c.locator('.import-item:has-text("Mi lista de Spotify") button').click();
+  await c.waitForSelector('.from-spotify');
+  const spTitles = await c.locator('.list .track-row__title').allTextContents();
+  check('Spotify: importa canciones (sin archivos locales ni podcasts)', spTitles.join('|') === 'Canción 10|Canción 11', spTitles.join(' / '));
+  await ctxC.close();
 
   // Escritorio
   const desk = await browser.newPage({ viewport: { width: 1280, height: 800 }, locale: 'es-ES' });

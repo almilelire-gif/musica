@@ -37,6 +37,8 @@ jobs:
           # la seguridad la ponen las reglas por fila de supabase/schema.sql.
           VITE_SUPABASE_URL: https://qdarqltnuorqvfppxkqy.supabase.co
           VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          # Client ID de la app de Spotify (es público; se guarda como variable del repositorio).
+          VITE_SPOTIFY_CLIENT_ID: ${{ vars.SPOTIFY_CLIENT_ID }}
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

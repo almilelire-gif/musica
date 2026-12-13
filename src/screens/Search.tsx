@@ -4,7 +4,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { GENRES, youtube } from '../api/youtube';
 import { DAY, useQuery } from '../api/useQuery';
 import { searches, useSearches } from '../library/searches';
-import { ArtistCard, PlaylistCard, Section, Shelf } from '../components/Cards';
+import { ArtistCard, PlaylistCard, Section, Shelf, ReleaseCard } from '../components/Cards';
+import { catalog } from '../catalog/musicbrainz';
+import { compact, primaryArtist } from '../api/dedupe';
 import { IconClose, IconSearch } from '../components/Icons';
 import { EmptyState, ErrorState, SkeletonRows, SkeletonShelf } from '../components/States';
 import { TrackRow } from '../components/TrackRow';
@@ -37,6 +39,15 @@ export function Search() {
 
   const songs = useQuery(q ? `search:${region}:${q.toLowerCase()}` : null, (s) => youtube.search(q, region, s), { persistMs: DAY });
   const playlists = useQuery(q && tab === 'playlists' ? `search-pl:${region}:${q.toLowerCase()}` : null, (s) => youtube.searchPlaylists(q, region, s), { persistMs: DAY });
+
+  // Discos del catálogo abierto (no gasta cupo de YouTube; si falla, simplemente no se muestran).
+  // Si se ha buscado un artista, sus discos; si no, los discos cuyo título coincide.
+  const top = tab === 'songs' ? songs.data?.artists[0] : undefined;
+  const topTitles = top ? songs.data!.tracks.filter((t) => t.artist.id === top.id).map((t) => t.title) : [];
+  const disco = useQuery(top ? `mb-artist:${top.id}` : null, (s) => catalog.findArtist(top!.name, top!.id, topTitles, s), { persistMs: DAY });
+  const titled = useQuery(q && tab === 'songs' && songs.data && !top ? `mb-search:${q.toLowerCase()}` : null, (s) => catalog.searchReleases(q, s), { persistMs: DAY });
+  const releases = top ? disco.data?.releases.slice(0, 15) : titled.data;
+  const channelFor = (name: string) => songs.data?.artists.find((a) => compact(a.name) === compact(primaryArtist(name)))?.id;
 
   const setTab = (t: 'songs' | 'playlists') => setParams(t === 'playlists' ? { q, tab: 'playlists' } : { q }, { replace: true });
 
@@ -126,6 +137,15 @@ export function Search() {
                     <Shelf>
                       {songs.data.artists.map((a) => (
                         <ArtistCard key={a.id} artist={a} />
+                      ))}
+                    </Shelf>
+                  </Section>
+                )}
+                {releases && releases.length > 0 && (
+                  <Section title={top ? `Discos de ${top.name}` : 'Discos'}>
+                    <Shelf>
+                      {releases.map((r) => (
+                        <ReleaseCard key={r.id} release={r} channelId={top?.id ?? channelFor(r.artist)} showArtist={!top} />
                       ))}
                     </Shelf>
                   </Section>

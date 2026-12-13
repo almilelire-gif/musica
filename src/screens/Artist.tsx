@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { youtube } from '../api/youtube';
-import { HOUR, useQuery } from '../api/useQuery';
+import { DAY, HOUR, useQuery } from '../api/useQuery';
 import { Artwork } from '../components/Artwork';
-import { PlaylistCard, Section, Shelf } from '../components/Cards';
+import { PlaylistCard, ReleaseCard, Section, Shelf } from '../components/Cards';
+import { catalog, type ReleaseKind } from '../catalog/musicbrainz';
 import { formatCount, plural } from '../components/format';
 import { IconPlay, IconShuffle } from '../components/Icons';
 import { EmptyState, ErrorState, SkeletonRows, Spinner } from '../components/States';
@@ -18,6 +19,11 @@ export function ArtistScreen() {
   const uploadsId = info.data?.uploadsId;
   const tracks = useQuery(uploadsId ? `uploads:${uploadsId}` : null, (s) => youtube.playlistTracks(uploadsId!, 50, s, { dedupe: true }), { persistMs: 6 * HOUR });
   const playlists = useQuery(`artist-playlists:${id}`, (s) => youtube.artistPlaylists(id, s), { persistMs: 6 * HOUR });
+  // Discografía del catálogo abierto (MusicBrainz): se busca cuando ya se conocen sus vídeos,
+  // para reconocer al artista correcto entre homónimos.
+  const titles = tracks.data?.map((t) => t.title);
+  const disco = useQuery(info.data && titles ? `mb-artist:${id}` : null, (s) => catalog.findArtist(info.data!.name, id, titles!, s), { persistMs: DAY });
+  const [kind, setKind] = useState<ReleaseKind | 'all'>('all');
   const lib = useLibrary();
   const [expanded, setExpanded] = useState(false);
 
@@ -79,6 +85,29 @@ export function ArtistScreen() {
         )}
       </Section>
 
+      {disco.data && disco.data.releases.length > 0 && (
+        <Section title="Discografía">
+          {new Set(disco.data.releases.map((r) => r.kind)).size > 1 && (
+            <div className="chips chips--tight" role="radiogroup" aria-label="Tipo de disco">
+              {(['all', 'Álbum', 'EP', 'Single'] as const)
+                .filter((k) => k === 'all' || disco.data!.releases.some((r) => r.kind === k))
+                .map((k) => (
+                  <button key={k} role="radio" aria-checked={kind === k} className={`chip ${kind === k ? 'is-active' : ''}`} onClick={() => setKind(k)}>
+                    {k === 'all' ? 'Todo' : k === 'Álbum' ? 'Álbumes' : k === 'EP' ? 'EP' : 'Singles'}
+                  </button>
+                ))}
+            </div>
+          )}
+          <Shelf>
+            {disco.data.releases
+              .filter((r) => kind === 'all' || r.kind === kind)
+              .map((r) => (
+                <ReleaseCard key={r.id} release={r} channelId={id} />
+              ))}
+          </Shelf>
+        </Section>
+      )}
+
       {playlists.data && playlists.data.length > 0 && (
         <Section title="Playlists">
           <Shelf>
@@ -97,6 +126,12 @@ export function ArtistScreen() {
       {a.permalink && (
         <p className="credit">
           <a href={a.permalink} target="_blank" rel="noreferrer">Ver canal en YouTube</a>
+          {disco.data && (
+            <>
+              {' · Discografía de '}
+              <a href={`https://musicbrainz.org/artist/${disco.data.id}`} target="_blank" rel="noreferrer">MusicBrainz</a>
+            </>
+          )}
         </p>
       )}
     </div>

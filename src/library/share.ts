@@ -3,11 +3,14 @@
 // (se piden a YouTube: 1 unidad de cupo por cada 50) y puede guardarlas como playlist suya.
 
 import type { Track } from '../api/types';
+import { cachedVideo } from '../catalog/resolve';
 
 const MAX = 200;
 
 export function shareUrl(name: string, tracks: Track[]): string {
-  const params = new URLSearchParams({ n: name, v: tracks.slice(0, MAX).map((t) => t.id).join(',') });
+  // Las canciones del catálogo van con su vídeo si ya se conoce (las que aún no han sonado no se pueden compartir así).
+  const ids = tracks.map(cachedVideo).filter((id): id is string => !!id);
+  const params = new URLSearchParams({ n: name, v: ids.slice(0, MAX).join(',') });
   const base = `${location.origin}${location.pathname}`;
   return `${base}#/shared?${params.toString()}`;
 }

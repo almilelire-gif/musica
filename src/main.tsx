@@ -5,6 +5,7 @@ import { registerServiceWorker } from './updates';
 import { consumeAuthRedirect, getSession } from './account/supabase';
 import { startSync } from './account/sync';
 import { player } from './player/usePlayer';
+import { consumeSpotifyRedirect } from './import/spotify';
 import '@fontsource/big-shoulders-display/latin-700';
 import '@fontsource/big-shoulders-display/latin-800';
 import './styles.css';
@@ -15,6 +16,8 @@ void consumeAuthRedirect().then((err) => {
   else if (getSession()) player.notify('Has entrado. Sincronizando tu biblioteca…');
 });
 startSync();
+// Vuelta de Spotify (?code=…): se cambia por el acceso y se abre la pantalla de importar.
+consumeSpotifyRedirect();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { formatTotal, plural } from '../components/format';
-import { IconDrag, IconEdit, IconPause, IconPlay, IconShare, IconShuffle, IconTrash } from '../components/Icons';
+import { IconDrag, IconEdit, IconPause, IconPlay, IconShare, IconShuffle, IconTrash, IconSpotify } from '../components/Icons';
 import { PlaylistCover } from '../components/PlaylistCover';
 import { EmptyState } from '../components/States';
 import { TrackRow } from '../components/TrackRow';
@@ -60,6 +60,11 @@ export function UserPlaylistScreen() {
         <PlaylistCover tracks={list} className="hero__art" />
         <div className="hero__text">
           <span className="hero__kind">Tu playlist</span>
+          {p.from === 'spotify' && (
+            <span className="from-spotify">
+              <IconSpotify size={16} /> Importada de Spotify
+            </span>
+          )}
           {editing ? (
             <input className="hero__title-input" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} aria-label="Nombre de la playlist" autoFocus />
           ) : (

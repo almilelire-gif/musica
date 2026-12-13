@@ -13,7 +13,7 @@ export interface ArtistRef {
 }
 
 export interface Track {
-  /** Id del vídeo de YouTube. */
+  /** Id del vídeo de YouTube, o «mb:…» / «sp:…» para canciones del catálogo. */
   id: string;
   title: string;
   artist: ArtistRef;
@@ -28,7 +28,25 @@ export interface Track {
   views?: number;
   /** Fecha de publicación (ISO). */
   published?: string;
+  /**
+   * 'catalog': canción que viene de un catálogo musical (MusicBrainz, una playlist importada…),
+   * no de un vídeo. Su vídeo de YouTube se busca al reproducirla (ver catalog/resolve.ts).
+   */
+  source?: 'catalog';
+  /** Vídeo de YouTube con el que suena una canción del catálogo, una vez encontrado. */
+  videoId?: string;
+  /** Código ISRC de la grabación (identifica la canción en todos los catálogos). */
+  isrc?: string;
+  /** Disco al que pertenece (catálogo). */
+  album?: { id: string; title: string };
 }
+
+/** Id del vídeo de YouTube con el que suena la canción, si ya se conoce. */
+export function playableId(t: Track): string | undefined {
+  return t.source === 'catalog' ? t.videoId : t.id;
+}
+
+export const isCatalog = (t: Track) => t.source === 'catalog';
 
 export interface Playlist {
   id: string;

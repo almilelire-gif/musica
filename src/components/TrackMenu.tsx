@@ -6,6 +6,10 @@ import { player } from '../player/usePlayer';
 import { Artwork } from './Artwork';
 import { IconExternal, IconHeart, IconListAdd, IconPlus, IconQueue, IconRadio, IconUser } from './Icons';
 import { ui, useUi } from './ui';
+import { cachedVideo } from '../catalog/resolve';
+
+/** Página del artista (canal de YouTube) o, si es una canción del catálogo sin canal, su búsqueda. */
+export const artistPath = (a: { id: string; name: string }) => (a.id.startsWith('UC') ? `/artist/${a.id}` : `/search?q=${encodeURIComponent(a.name)}`);
 
 /** Hoja de acciones para una canción (se abre con el botón "···"). */
 export function TrackMenu() {
@@ -21,6 +25,7 @@ export function TrackMenu() {
   }, [track]);
 
   if (!track) return null;
+  const radioId = cachedVideo(track);
   const close = () => ui.closeTrackMenu();
   const act = (fn: () => void) => () => {
     fn();
@@ -49,20 +54,22 @@ export function TrackMenu() {
         <button className="sheet__item" onClick={act(() => player.addToQueue(track))}>
           <IconQueue size={22} /> Añadir a la cola
         </button>
+        {radioId && (
+          <button
+            className="sheet__item"
+            onClick={act(() => {
+              ui.closePlayer();
+              navigate(`/radio/${radioId}`);
+            })}
+          >
+            <IconRadio size={22} /> Radio de esta canción
+          </button>
+        )}
         <button
           className="sheet__item"
           onClick={act(() => {
             ui.closePlayer();
-            navigate(`/radio/${track.id}`);
-          })}
-        >
-          <IconRadio size={22} /> Radio de esta canción
-        </button>
-        <button
-          className="sheet__item"
-          onClick={act(() => {
-            ui.closePlayer();
-            navigate(`/artist/${track.artist.id}`);
+            navigate(artistPath(track.artist));
           })}
         >
           <IconUser size={22} /> Ir al artista

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Artist, Playlist, Track } from '../api/types';
 import { Artwork } from './Artwork';
+import type { Release } from '../catalog/musicbrainz';
 
 export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
@@ -48,5 +49,19 @@ export function TrackCard({ track, onPlay }: { track: Track; onPlay: () => void 
       <span className="card__title">{track.title}</span>
       <span className="card__sub">{track.artist.name}</span>
     </button>
+  );
+}
+
+/** Disco del catálogo (portada cuadrada). `channelId`: el artista de YouTube, para enlazar sus canciones. */
+export function ReleaseCard({ release, channelId, showArtist }: { release: Release; channelId?: string; showArtist?: boolean }) {
+  const year = release.date?.slice(0, 4);
+  return (
+    <Link to={`/album/${release.id}${channelId ? `?a=${channelId}` : ''}`} className="card card--release">
+      <Artwork art={release.cover} size="medium" />
+      <span className="card__title">{release.title}</span>
+      <span className="card__sub">
+        {showArtist ? `${release.artist} · ${release.kind}` : [release.kind, year].filter(Boolean).join(' · ')}
+      </span>
+    </Link>
   );
 }

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Track } from '../api/types';
-import { PlayerEngine, type BackendEvents, type MediaBackend } from './engine';
+import { PlayerEngine, ResolveError, type BackendEvents, type MediaBackend } from './engine';
 
 /** Reproductor simulado: registra llamadas y permite disparar eventos a mano. */
 class FakeBackend implements MediaBackend {
@@ -225,5 +225,64 @@ describe('PlayerEngine', () => {
     expect(be2.last).toEqual({ id: '4', autoplay: false, start: 42 });
     restored.play();
     expect(restored.getState().status).toBe('playing');
+  });
+
+  describe('canciones del catálogo (sin vídeo)', () => {
+    const cat = (id: string): Track => ({ id: `mb:${id}`, source: 'catalog', title: `C${id}`, artist: { id: '', name: 'A' }, artwork: { small: 'cover.jpg' }, duration: 100 });
+    const flush = () => new Promise((r) => setTimeout(r, 0));
+
+    it('busca el vídeo antes de cargarlo y lo guarda en la cola', async () => {
+      engine.setResolver(async (t) => ({ videoId: `v-${t.id.slice(3)}`, patch: { permalink: 'https://youtu.be/x' } }));
+      engine.playQueue([cat('1'), cat('2')], 0);
+      expect(engine.getState().status).toBe('loading');
+      await flush();
+      expect(be.last).toEqual({ id: 'v-1', autoplay: true, start: 0 });
+      const cur = engine.getState().queue[0];
+      expect(cur.videoId).toBe('v-1');
+      expect(cur.permalink).toBe('https://youtu.be/x');
+      expect(cur.artwork.small).toBe('cover.jpg');
+      expect(engine.getState().status).toBe('playing');
+    });
+
+    it('si no hay vídeo, avisa y pasa a la siguiente', async () => {
+      engine.setResolver(async (t) => (t.id === 'mb:1' ? null : { videoId: 'v2' }));
+      engine.playQueue([cat('1'), cat('2')], 0);
+      await flush();
+      await flush();
+      expect(currentId()).toBe('mb:2');
+      expect(be.last?.id).toBe('v2');
+      expect(engine.getState().notice?.text).toMatch(/no se puede reproducir/);
+    });
+
+    it('si se cambia de canción mientras busca, no carga la anterior', async () => {
+      let release!: (v: { videoId: string }) => void;
+      engine.setResolver((t) => (t.id === 'mb:1' ? new Promise((r) => (release = r)) : Promise.resolve({ videoId: 'v2' })));
+      engine.playQueue([cat('1'), cat('2')], 0);
+      engine.next();
+      await flush();
+      release({ videoId: 'v1' });
+      await flush();
+      expect(be.loaded.map((l) => l.id)).toEqual(['v2']);
+    });
+
+    it('sin cupo: se para y enseña el motivo, sin saltar canciones', async () => {
+      engine.setResolver(async () => {
+        throw new ResolveError('Se ha agotado el cupo');
+      });
+      engine.playQueue([cat('1'), cat('2')], 0);
+      await flush();
+      expect(currentId()).toBe('mb:1');
+      expect(engine.getState().status).toBe('paused');
+      expect(engine.getState().notice?.text).toBe('Se ha agotado el cupo');
+    });
+
+    it('una canción con vídeo ya conocido no se vuelve a buscar', async () => {
+      const resolver = vi.fn(async () => ({ videoId: 'nunca' }));
+      engine.setResolver(resolver);
+      engine.playQueue([{ ...cat('1'), videoId: 'ya' }], 0);
+      await flush();
+      expect(resolver).not.toHaveBeenCalled();
+      expect(be.last?.id).toBe('ya');
+    });
   });
 });

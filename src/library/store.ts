@@ -15,6 +15,8 @@ export interface UserPlaylist {
   tracks: Track[];
   createdAt: number;
   updatedAt: number;
+  /** De dónde se importó (para enseñarlo con su logotipo). */
+  from?: 'spotify';
 }
 
 export interface LibraryData {
@@ -115,11 +117,14 @@ export const library = {
     set({ ...data, recents: [t, ...data.recents.filter((x) => x.id !== t.id && songKey(x) !== songKey(t))].slice(0, MAX_RECENTS) }),
   clearRecents: () => set({ ...data, recents: [] }),
   // ---- Playlists propias ----
-  createPlaylist: (name: string, tracks: Track[] = []): string => {
+  createPlaylist: (name: string, tracks: Track[] = [], from?: UserPlaylist['from']): string => {
     const id = `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     const now = Date.now();
-    const unique = tracks.filter((t, i) => tracks.findIndex((x) => x.id === t.id) === i);
-    set({ ...data, playlists: [{ id, name: name.trim() || 'Mi playlist', tracks: unique, createdAt: now, updatedAt: now }, ...data.playlists] });
+    const seen = new Set<string>();
+    const unique = tracks.filter((t) => !seen.has(t.id) && !!seen.add(t.id));
+    const pl: UserPlaylist = { id, name: name.trim() || 'Mi playlist', tracks: unique, createdAt: now, updatedAt: now };
+    if (from) pl.from = from;
+    set({ ...data, playlists: [pl, ...data.playlists] });
     return id;
   },
   renamePlaylist: (id: string, name: string) => updatePlaylist(id, (p) => ({ ...p, name: name.trim() || p.name })),

@@ -4,6 +4,7 @@
 
 import { hasApiKey, youtube } from '../api/youtube';
 import { player } from '../player/usePlayer';
+import { isCatalog, type Track } from '../api/types';
 import { library } from './store';
 
 const EVERY = 7 * 24 * 3600 * 1000;
@@ -12,7 +13,7 @@ export async function refreshLibraryIfDue(force = false): Promise<void> {
   if (!hasApiKey) return;
   const d = library.get();
   if (!force && d.refreshedAt && Date.now() - d.refreshedAt < EVERY) return;
-  const trackIds = [...d.likedTracks, ...d.recents, ...d.playlists.flatMap((p) => p.tracks)].map((t) => t.id);
+  const trackIds = [...d.likedTracks, ...d.recents, ...d.playlists.flatMap((p) => p.tracks)].filter((t) => !isCatalog(t)).map((t) => t.id);
   try {
     const [tracks, artists, playlists] = await Promise.all([
       trackIds.length ? youtube.refreshTracks(trackIds) : new Map(),
@@ -21,12 +22,14 @@ export async function refreshLibraryIfDue(force = false): Promise<void> {
     ]);
     // Puede haber cambiado mientras tanto: se parte del estado actual.
     const now = library.get();
-    const likedTracks = now.likedTracks.filter((t) => tracks.has(t.id)).map((t) => tracks.get(t.id)!);
+    // Las canciones del catálogo no son vídeos: se quedan como están (su vídeo se comprueba al sonar).
+    const fresh = (list: Track[]) => list.filter((t) => isCatalog(t) || tracks.has(t.id)).map((t) => (isCatalog(t) ? t : tracks.get(t.id)!));
+    const likedTracks = fresh(now.likedTracks);
     const removed = now.likedTracks.length - likedTracks.length;
     library.patch({
       likedTracks,
-      recents: now.recents.filter((t) => tracks.has(t.id)).map((t) => tracks.get(t.id)!),
-      playlists: now.playlists.map((p) => ({ ...p, tracks: p.tracks.filter((t) => tracks.has(t.id)).map((t) => tracks.get(t.id)!) })),
+      recents: fresh(now.recents),
+      playlists: now.playlists.map((p) => ({ ...p, tracks: fresh(p.tracks) })),
       followedArtists: now.followedArtists.filter((a) => artists.has(a.id)).map((a) => artists.get(a.id)!),
       savedPlaylists: now.savedPlaylists.filter((p) => playlists.has(p.id)).map((p) => playlists.get(p.id)!),
       refreshedAt: Date.now(),

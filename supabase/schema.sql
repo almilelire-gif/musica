@@ -23,3 +23,29 @@ create policy "cambiar mi biblioteca" on public.libraries
   for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
 create policy "borrar mi biblioteca" on public.libraries
   for delete using (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------------
+-- Caché compartida: canción del catálogo → vídeo de YouTube con el que suena.
+-- Así cada canción se busca en YouTube (100 unidades de cupo) una sola vez para todos.
+-- La lee cualquiera; solo escriben usuarios con cuenta. Solo guarda ids públicos, nada personal.
+-- ---------------------------------------------------------------------------
+
+create table if not exists public.video_map (
+  -- "isrc:ES03H2600023" o "t:quevedo|elbaifo"
+  key text primary key check (char_length(key) between 3 and 300),
+  video_id text not null check (video_id ~ '^[A-Za-z0-9_-]{11}$'),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.video_map enable row level security;
+
+drop policy if exists "leer vídeos" on public.video_map;
+drop policy if exists "añadir vídeos" on public.video_map;
+drop policy if exists "actualizar vídeos" on public.video_map;
+
+create policy "leer vídeos" on public.video_map
+  for select using (true);
+create policy "añadir vídeos" on public.video_map
+  for insert to authenticated with check (true);
+create policy "actualizar vídeos" on public.video_map
+  for update to authenticated using (true) with check (true);

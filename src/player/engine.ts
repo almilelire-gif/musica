@@ -1,7 +1,7 @@
 // Motor de reproducción: cola, aleatorio, repetir, Media Session y persistencia.
 // No sabe nada de YouTube: controla un `MediaBackend` (ver player/youtube.ts).
 
-import type { Track } from '../api/types';
+import { playableId, type Track } from '../api/types';
 
 export type RepeatMode = 'off' | 'all' | 'one';
 export type Status = 'idle' | 'loading' | 'playing' | 'paused';
@@ -36,6 +36,15 @@ export interface BackendEvents {
   /** El navegador no dejó empezar sin un toque directo (típico de iPhone). */
   blocked(): void;
 }
+
+/**
+ * Busca el vídeo de una canción del catálogo. Devuelve el id del vídeo (y, si quiere,
+ * datos para completar la canción: miniatura, enlace…) o null si no hay ninguno.
+ */
+export type Resolver = (track: Track) => Promise<{ videoId: string; patch?: Partial<Track> } | null>;
+
+/** Error del buscador de vídeos que hay que enseñar tal cual (p. ej. cupo agotado). */
+export class ResolveError extends Error {}
 
 export interface MediaBackend {
   /** Carga un vídeo. Con autoplay=false solo lo deja preparado (miniatura visible). */
@@ -79,6 +88,10 @@ export class PlayerEngine {
   private lastStartedId: string | null = null;
   private lastPersist = 0;
   private pendingPosition = 0;
+  private resolver: Resolver | null = null;
+  private resolveToken = 0;
+  /** Buscando el vídeo de una canción del catálogo: la pausa del vídeo anterior no cuenta. */
+  private resolving = false;
 
   private snapshot: PlayerState;
   private progressSnapshot: Progress = { position: 0, duration: 0 };
@@ -110,9 +123,10 @@ export class PlayerEngine {
     });
     // Deja preparada la canción restaurada (se ve su miniatura) sin reproducirla.
     const cur = this.current;
-    if (cur) {
+    const vid = cur && playableId(cur);
+    if (cur && vid) {
       this.loadedId = cur.id;
-      backend.load(cur.id, false, this.pendingPosition);
+      backend.load(vid, false, this.pendingPosition);
     }
     if (typeof window !== 'undefined') {
       window.addEventListener('pagehide', () => this.persist(true));
@@ -120,6 +134,11 @@ export class PlayerEngine {
         if (document.visibilityState === 'hidden') this.persist(true);
       });
     }
+  }
+
+  /** Quién busca el vídeo de las canciones del catálogo. */
+  setResolver(fn: Resolver) {
+    this.resolver = fn;
   }
 
   // ---------------- Suscripción (para React) ----------------
@@ -344,7 +363,60 @@ export class PlayerEngine {
     this.setStatus(autoplay ? 'loading' : 'paused', false);
     this.commit();
     this.updatePositionState();
-    this.backend.load(track.id, autoplay, start);
+    this.startBackend(track, autoplay, start);
+  }
+
+  /** Pide el vídeo al reproductor; si es una canción del catálogo sin vídeo, antes lo busca. */
+  private startBackend(track: Track, autoplay: boolean, start: number) {
+    const token = ++this.resolveToken;
+    this.resolving = false;
+    const vid = playableId(track);
+    if (vid) {
+      this.backend.load(vid, autoplay, start);
+      return;
+    }
+    if (!this.resolver) {
+      this.onError('unavailable');
+      return;
+    }
+    // Mientras se busca, el reproductor no debe seguir con la canción anterior.
+    this.resolving = true;
+    this.backend.pause();
+    const stillCurrent = () => token === this.resolveToken && this.current?.id === track.id && this.loadedId === track.id;
+    this.resolver(track).then(
+      (found) => {
+        if (!stillCurrent()) return;
+        this.resolving = false;
+        if (!found) {
+          this.onError('unavailable');
+          return;
+        }
+        const resolved: Track = { ...track, ...found.patch, videoId: found.videoId };
+        this.replaceTrack(track, resolved);
+        this.updateMetadata(resolved);
+        this.commit();
+        this.backend.load(found.videoId, this.wantPlay, start);
+      },
+      (e: unknown) => {
+        if (!stillCurrent()) return;
+        this.resolving = false;
+        if (e instanceof ResolveError) {
+          this.wantPlay = false;
+          this.setStatus('paused');
+          this.notify(e.message);
+          return;
+        }
+        this.onError('failed');
+      },
+    );
+  }
+
+  /** Cambia una canción de la cola por su versión con vídeo (en las dos colas). */
+  private replaceTrack(old: Track, next: Track) {
+    const i = this.queue.indexOf(old);
+    if (i >= 0) this.queue[i] = next;
+    const oi = this.originalQueue.indexOf(old);
+    if (oi >= 0) this.originalQueue[oi] = next;
   }
 
   private onPlaying() {
@@ -365,6 +437,7 @@ export class PlayerEngine {
   }
 
   private onPaused() {
+    if (this.resolving) return;
     if (this.status !== 'idle') this.setStatus('paused');
     this.updatePositionState();
     this.persist(true);
@@ -391,7 +464,7 @@ export class PlayerEngine {
     if (!track) return;
     if (kind === 'failed' && this.retries < 1) {
       this.retries++;
-      this.backend.load(track.id, this.wantPlay, this.backend.currentTime() || this.pendingPosition);
+      this.startBackend(track, this.wantPlay, this.backend.currentTime() || this.pendingPosition);
       return;
     }
     this.consecutiveErrors++;

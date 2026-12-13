@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { plural } from './format';
-import { IconPlus } from './Icons';
+import { IconPlus, IconSpotify } from './Icons';
 import { PlaylistCover } from './PlaylistCover';
 import { ui, useUi } from './ui';
 import { library, useLibrary } from '../library/store';
@@ -68,6 +68,21 @@ export function PlaylistPicker() {
               </span>
               Nueva playlist
             </button>
+            {tracks.length === 0 && (
+              <button
+                className="sheet__item"
+                onClick={() => {
+                  close();
+                  ui.closePlayer();
+                  navigate('/import/spotify');
+                }}
+              >
+                <span className="pl-cover pl-cover--spotify pl-cover--sm" aria-hidden="true">
+                  <IconSpotify size={26} />
+                </span>
+                Importar de Spotify
+              </button>
+            )}
             <div className="sheet__scroll">
               {playlists.map((p) => (
                 <button key={p.id} className="sheet__item" onClick={() => addTo(p.id, p.name)}>

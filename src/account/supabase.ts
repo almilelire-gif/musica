@@ -205,3 +205,30 @@ export async function deleteRemote(): Promise<void> {
   const s = await freshSession();
   await call(`/rest/v1/libraries?user_id=eq.${s.user.id}`, { method: 'DELETE', auth: true });
 }
+
+// ---------------- Vídeos de las canciones del catálogo (caché compartida) ----------------
+// Tabla `video_map` (ver supabase/schema.sql): canción → vídeo de YouTube. La lee cualquiera
+// y solo escriben usuarios con cuenta. Así cada canción se busca en YouTube una sola vez para todos.
+
+export interface VideoMapRow {
+  key: string;
+  video_id: string;
+  updated_at: string;
+}
+
+export async function fetchVideoMap(keys: string[]): Promise<VideoMapRow[]> {
+  if (!accountsEnabled || !keys.length) return [];
+  const list = keys.map((k) => `"${k.replace(/["\\]/g, '')}"`).join(',');
+  return call<VideoMapRow[]>(`/rest/v1/video_map?select=key,video_id,updated_at&key=in.(${encodeURIComponent(list)})`);
+}
+
+export async function saveVideoMap(keys: string[], videoId: string): Promise<void> {
+  if (!accountsEnabled || !session || !keys.length) return;
+  const now = new Date().toISOString();
+  await call('/rest/v1/video_map?on_conflict=key', {
+    method: 'POST',
+    auth: true,
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(keys.map((key) => ({ key, video_id: videoId, updated_at: now }))),
+  });
+}

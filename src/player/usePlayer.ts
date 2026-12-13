@@ -3,9 +3,12 @@ import { library } from '../library/store';
 import { trackListening } from '../library/stats';
 import { PlayerEngine, type PlayerState, type Progress } from './engine';
 import { YouTubeBackend } from './youtube';
+import { resolveVideo } from '../catalog/resolve';
 
 export const backend = new YouTubeBackend();
 export const player = new PlayerEngine(backend);
+// Las canciones del catálogo (discos, playlists importadas) buscan su vídeo al sonar.
+player.setResolver(resolveVideo);
 
 // Cada canción que empieza a sonar pasa a "Escuchado recientemente".
 player.onTrackStart((t) => library.addRecent(t));

@@ -2,7 +2,7 @@ import { dedupeArtists } from '../api/dedupe';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArtistCard, PlaylistCard, Section, Shelf } from '../components/Cards';
-import { IconHeart, IconPlay, IconPlus, IconShuffle } from '../components/Icons';
+import { IconHeart, IconPlay, IconPlus, IconShuffle, IconSpotify } from '../components/Icons';
 import { PlaylistCover } from '../components/PlaylistCover';
 import { ui } from '../components/ui';
 import { EmptyState } from '../components/States';
@@ -56,6 +56,13 @@ export function LibraryScreen() {
             <span className="pl-cover pl-cover--sm pl-cover--empty"><IconPlus size={22} /></span>
             <span className="my-pl__name">Crear playlist</span>
           </button>
+          <Link to="/import/spotify" className="my-pl my-pl--spotify">
+            <span className="pl-cover pl-cover--sm pl-cover--spotify"><IconSpotify size={26} /></span>
+            <span className="my-pl__text">
+              <span className="my-pl__name">Importar de Spotify</span>
+              <span className="my-pl__sub">Pasa tus playlists a Mile</span>
+            </span>
+          </Link>
         </div>
         <ImportPlaylist />
       </Section>

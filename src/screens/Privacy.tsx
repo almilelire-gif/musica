@@ -38,6 +38,16 @@ export function PrivacyScreen() {
           historial y estadísticas de escucha), guardados en Supabase (servidores en la Unión Europea) para sincronizarlos entre tus dispositivos.
           Nadie más puede leerlos. «Borrar mis datos» en Ajustes borra esa copia; para borrar también la cuenta, pídelo en GitHub.
         </li>
+        <li>
+          <strong>Vídeos de las canciones de los discos</strong>: cuando Mile encuentra el vídeo de YouTube de una canción, guarda la pareja
+          «canción → vídeo» en tu dispositivo y, si tienes cuenta, en una lista compartida para que nadie tenga que volver a buscarla. Esa lista
+          no contiene nada tuyo (ni quién la añadió).
+        </li>
+        <li>
+          <strong>Spotify, solo si importas</strong>: con un archivo, se lee en tu dispositivo y no se envía a ningún sitio. Si conectas tu cuenta,
+          Mile solo lee los nombres de tus playlists y sus canciones; el permiso se guarda en esta pestaña del navegador y se olvida al cerrarla. No
+          ve tu contraseña ni puede cambiar nada en Spotify.
+        </li>
         <li>Los datos de YouTube guardados se actualizan cada 7 días; lo que ya no existe en YouTube se borra. La cola guardada caduca a los 30 días.</li>
         <li>Mile no usa cookies propias ni herramientas de seguimiento o publicidad, y no vende ni comparte tus datos.</li>
       </ul>
@@ -48,6 +58,24 @@ export function PrivacyScreen() {
         reproductor de YouTube puede usar cookies. Google los trata según su{' '}
         <a href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">
           Política de Privacidad
+        </a>
+        .
+      </p>
+
+      <h2>Otros servicios</h2>
+      <p>
+        Las discografías vienen de{' '}
+        <a href="https://musicbrainz.org" target="_blank" rel="noreferrer">
+          MusicBrainz
+        </a>{' '}
+        y las portadas de{' '}
+        <a href="https://coverartarchive.org" target="_blank" rel="noreferrer">
+          Cover Art Archive
+        </a>
+        : tu navegador se conecta con ellos (reciben tu dirección IP) pero no se les manda nada tuyo. Si importas desde Spotify conectando tu
+        cuenta, Spotify aplica su{' '}
+        <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noreferrer">
+          política de privacidad
         </a>
         .
       </p>
