@@ -130,8 +130,8 @@ export class YouTubeBackend implements MediaBackend {
     this.ev = events;
   }
 
-  setMode(_mode: StageMode) {
-    this.stage.className = 'yt-stage yt-stage--audio-only';
+  setMode(mode: StageMode) {
+  this.stage.className = `yt-stage yt-stage--${mode}`;
   }
 
   load(id: string, autoplay: boolean, start: number) {
