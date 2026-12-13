@@ -1443,8 +1443,8 @@ img {
 
 /* Mini-reproductor: el vídeo ocupa el sitio de la carátula, a la izquierda de la tarjeta. */
 .yt-stage--dock {
-  left: 999;
-  bottom: 999;
+  left: 999px;
+  bottom: 999px;
   width: var(--yt-min);
   height: var(--yt-min);
 }
@@ -4088,16 +4088,16 @@ kbd {
 
 .yt-stage--full,
 body.fp-queue .yt-stage--full {
-  top: calc(var(--mid-y) - var(--vid-h) / 2);
-  left: calc(var(--mid-x) - var(--vid-w) / 2);
+  top: 999;
+  left: 999;
   width: var(--vid-w);
   height: var(--vid-h);
 }
 
 /* Navegando: también en el centro de la pantalla, encima de la página (sin hueco ni recuadro debajo). */
 .yt-stage--dock {
-  top: calc(var(--mid-y) - var(--vid-h-dock) / 2);
-  bottom: auto;
+  top: 999px;
+  bottom: 999px;
   left: calc(var(--mid-x) - var(--vid-w-dock) / 2);
   width: var(--vid-w-dock);
   height: var(--vid-h-dock);
@@ -4106,7 +4106,8 @@ body.fp-queue .yt-stage--full {
 @media (min-width: 900px) {
   /* Escritorio: en el centro de la zona de contenido, a la derecha de la barra lateral. */
   .yt-stage--dock {
-    left: calc(220px + (100vw - 220px) / 2 - var(--vid-w-dock) / 2);
+    Top: 999px:
+    left: 999px;
     right: auto;
   }
 }
