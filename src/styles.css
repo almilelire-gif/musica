@@ -1843,35 +1843,6 @@ body {
   line-height: 1;
 }
 
-.wordmark__logo {
-  flex: none;
-  /* El naranja del logotipo de Mile (degradado aproximado con un color sólido a este tamaño). */
-  color: #ff6a3d;
-}
-
-.wordmark__dot {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-left: 3px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.region-select select {
-  appearance: none;
-  -webkit-appearance: none;
-  height: 36px;
-  padding: 0 32px 0 14px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23a9a9ae' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
-  color: var(--text);
-  font: inherit;
-  font-weight: 600;
-  font-size: 14px;
-}
-
 /* ---------- El nº 1 ---------- */
 .chart-top {
   margin-top: 4px;
@@ -3118,17 +3089,18 @@ body.fp-queue .toast-region {
   font-weight: 700;
 }
 
-/* ---------- Barra superior ---------- */
-.wordmark {
+/* ---------- Cabecera de Inicio: la mascota, su bocadillo y los ajustes ---------- */
+.topbar {
+  align-items: flex-start;
   gap: 10px;
-  font-size: 36px;
-  text-transform: uppercase;
+  margin: 6px 0 22px;
 }
 
-/* La mascota, en una pegatina naranja algo torcida. */
-.wordmark__logo {
-  width: 44px;
-  height: 44px;
+/* La mascota es la marca: va en una pegatina naranja algo torcida. */
+.topbar__mascot {
+  width: 52px;
+  height: 52px;
+  margin-top: 2px;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
@@ -3137,47 +3109,36 @@ body.fp-queue .toast-region {
   rotate: -8deg;
 }
 
-.region-select select {
-  height: 38px;
-  border: var(--line) solid var(--text);
-  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23f1ebdf' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
-  font-weight: 700;
-}
-
-.region-select option {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-/* ---------- La mascota te habla ---------- */
-.mascot-tip {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  margin: 0 0 20px;
-}
-
-.mascot-tip__face {
-  color: var(--accent);
-}
-
-.mascot-tip__bubble {
+.topbar__bubble {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   padding: 10px 14px;
-  border-radius: 16px 16px 16px 3px;
+  border-radius: 3px 16px 16px 16px;
   background: var(--lila);
   color: var(--ink);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.35;
-  max-width: 36ch;
 }
 
-.mascot-tip__bubble a {
+.topbar__bubble a {
   color: var(--ink);
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.topbar__settings {
+  flex: none;
+  margin: 2px -8px 0 0;
+}
+
+@media (min-width: 900px) {
+  .topbar__bubble {
+    flex: 0 1 auto;
+    margin-right: auto;
+  }
 }
 
 /* ---------- El nº 1: un cartel de papel ---------- */
@@ -3543,8 +3504,7 @@ body.fp-queue .toast-region {
 }
 
 .brand .wordmark {
-  font-size: 32px;
-  text-transform: uppercase;
+  font-size: 36px;
 }
 
 /* ---------- Mini-reproductor: una tarjeta de papel ---------- */

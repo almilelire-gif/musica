@@ -16,7 +16,7 @@ import { MascotMark } from '../components/Mascot';
 import { useReleases, useTaste } from '../api/useDiscover';
 import { monthKey, useStats } from '../library/stats';
 import { monthName } from './Discover';
-import { setRegion, useRegion } from '../settings';
+import { useRegion } from '../settings';
 
 const regionLabel = (id: string) => REGIONS.find((r) => r.id === id)?.label ?? id;
 
@@ -24,43 +24,21 @@ function useChart(region: string) {
   return useQuery(`chart:${region}`, (s) => youtube.chart(region, s), { persistMs: 3 * HOUR });
 }
 
-/** Barra superior: marca, país y ajustes. */
-function TopBar({ region }: { region: string }) {
-  return (
-    <header className="topbar">
-      <span className="wordmark" aria-label="Mile">
-        <MascotMark size={30} className="wordmark__logo" />
-        mile
-      </span>
-      <label className="region-select">
-        <span className="visually-hidden">País</span>
-        <select value={region} onChange={(e) => setRegion(e.target.value)}>
-          {REGIONS.map((r) => (
-            <option key={r.id} value={r.id}>
-              {r.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Link to="/settings" className="icon-btn" aria-label="Ajustes">
-        <IconSettings size={22} />
-      </Link>
-    </header>
-  );
-}
-
 const greeting = (h: number) => (h >= 6 && h < 13 ? 'Buenos días' : h >= 13 && h < 21 ? 'Buenas tardes' : 'Buenas noches');
 
-/** La mascota te habla: un saludo y, si hay, algo tuyo que mirar. */
-function MascotTip() {
+/**
+ * Cabecera de Inicio, todo en una fila: la mascota (la marca) en su pegatina, lo que te dice
+ * en un bocadillo y los ajustes. El país se elige en Ajustes.
+ */
+function TopBar() {
   const all = useStats();
-  const mk = monthKey();
-  const plays = all[mk]?.plays ?? 0;
+  const plays = all[monthKey()]?.plays ?? 0;
   const hello = greeting(new Date().getHours());
   return (
-    <div className="mascot-tip">
-      <MascotMark size={44} className="mascot-tip__face" />
-      <p className="mascot-tip__bubble">
+    <header className="topbar">
+      <h1 className="visually-hidden">Mile</h1>
+      <MascotMark size={34} className="topbar__mascot" />
+      <p className="topbar__bubble">
         {plays > 0 ? (
           <>
             {hello}. Este mes llevas {plural(plays, 'canción', 'canciones')}. <Link to="/summary">Ver tu mes</Link>
@@ -69,7 +47,10 @@ function MascotTip() {
           <>{hello}. Dale al nº 1 y arrancamos.</>
         )}
       </p>
-    </div>
+      <Link to="/settings" className="icon-btn topbar__settings" aria-label="Ajustes">
+        <IconSettings size={24} />
+      </Link>
+    </header>
   );
 }
 
@@ -215,9 +196,7 @@ export function Home() {
 
   return (
     <div className="page page--home">
-      <TopBar region={region} />
-
-      <MascotTip />
+      <TopBar />
 
       <ChartTop region={region} />
 
