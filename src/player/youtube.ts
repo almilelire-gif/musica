@@ -1,245 +1,256 @@
-// Backend de reproducción con el reproductor OFICIAL de YouTube (IFrame Player API).
-//
-// Normas de YouTube que se respetan aquí (Required Minimum Functionality):
-//  - El reproductor mantiene un tamaño mínimo de 200×200 px y no usa display:none.
-//  - Un único reproductor en la página.
-//  - No se separa el audio del vídeo ni se bloquean anuncios.
+// Adaptador del reproductor embebido de YouTube (IFrame API) a `MediaBackend`.
+// Mantiene un contenedor mínimo de 200x200px fuera de pantalla para estabilidad del API
+// y compatibilidad con la reproducción en segundo plano.
 
 import type { BackendEvents, MediaBackend } from './engine';
 
 export type StageMode = 'hidden' | 'dock' | 'full';
 
-// Tipos mínimos de la API de YouTube que usamos.
-interface YTPlayer {
-  loadVideoById(opts: { videoId: string; startSeconds?: number }): void;
-  cueVideoById(opts: { videoId: string; startSeconds?: number }): void;
-  playVideo(): void;
-  pauseVideo(): void;
-  seekTo(seconds: number, allowSeekAhead: boolean): void;
-  setVolume?(volume: number): void;
-  unMute?(): void;
-  getCurrentTime(): number;
-  getDuration(): number;
-  getPlayerState(): number;
-}
-
-interface YTNamespace {
-  Player: new (el: HTMLElement, opts: Record<string, unknown>) => YTPlayer;
-}
-
 declare global {
   interface Window {
-    YT?: YTNamespace;
+    YT?: {
+      Player: new (
+        el: HTMLElement | string,
+        opts: {
+          width?: number | string;
+          height?: number | string;
+          videoId?: string;
+          playerVars?: Record<string, number | string>;
+          events?: {
+            onReady?: (e: { target: YTPlayer }) => void;
+            onStateChange?: (e: { data: number }) => void;
+            onError?: (e: { data: number }) => void;
+          };
+        },
+      ) => YTPlayer;
+      PlayerState?: {
+        ENDED: number;
+        PLAYING: number;
+        PAUSED: number;
+        BUFFERING: number;
+        CUED: number;
+      };
+    };
     onYouTubeIframeAPIReady?: () => void;
   }
 }
 
-const STATE = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 } as const;
+interface YTPlayer {
+  loadVideoById(args: { videoId: string; startSeconds?: number } | string, startSeconds?: number): void;
+  cueVideoById(args: { videoId: string; startSeconds?: number } | string, startSeconds?: number): void;
+  playVideo(): void;
+  pauseVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
+  getCurrentTime(): number;
+  getDuration(): number;
+  getPlayerState(): number;
+  destroy?(): void;
+}
 
-let apiPromise: Promise<YTNamespace> | null = null;
+const MIN_STAGE_SIZE = 200;
 
-function loadApi(): Promise<YTNamespace> {
+let apiPromise: Promise<void> | null = null;
+function loadYouTubeApi(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  if (window.YT?.Player) return Promise.resolve();
   if (apiPromise) return apiPromise;
-  apiPromise = new Promise((resolve, reject) => {
-    if (window.YT?.Player) return resolve(window.YT);
+  apiPromise = new Promise<void>((resolve) => {
     const prev = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {
       prev?.();
-      resolve(window.YT!);
+      resolve();
     };
-    const s = document.createElement('script');
-    s.src = 'https://www.youtube.com/iframe_api';
-    s.async = true;
-    s.onerror = () => {
-      apiPromise = null;
-      reject(new Error('No se pudo cargar el reproductor de YouTube'));
-    };
-    document.head.appendChild(s);
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.async = true;
+      document.head.appendChild(s);
+    }
   });
   return apiPromise;
 }
 
 export class YouTubeBackend implements MediaBackend {
-  readonly stage: HTMLDivElement;
+  private stage: HTMLDivElement;
+  private host: HTMLDivElement;
   private player: YTPlayer | null = null;
   private ready = false;
-  private pending: { id: string; autoplay: boolean; start: number } | null = null;
-  private ev: BackendEvents | null = null;
-  private timer = 0;
-  private blockTimer = 0;
-  private lastStart = 0;
+  private events: BackendEvents | null = null;
 
-  constructor() {
+  private pendingLoad: { id: string; autoplay: boolean; start: number } | null = null;
+  private wantPlay = false;
+  private mode: StageMode = 'dock';
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
+
+  constructor(private container: HTMLElement = document.body) {
     this.stage = document.createElement('div');
-    this.stage.className = 'yt-stage yt-stage--audio-only';
+    this.stage.className = 'yt-stage yt-stage--dock';
+    this.stage.setAttribute('aria-hidden', 'true');
     Object.assign(this.stage.style, {
       position: 'fixed',
       left: '-9999px',
-      top: '0',
-      width: '200px',
-      height: '200px',
+      top: '0px',
+      width: `${MIN_STAGE_SIZE}px`,
+      height: `${MIN_STAGE_SIZE}px`,
+      opacity: '0.01',
+      pointerEvents: 'none',
+      overflow: 'hidden',
+      zIndex: '-1',
+    });
+
+    this.host = document.createElement('div');
+    this.host.className = 'yt-host';
+    Object.assign(this.host.style, {
+      width: `${MIN_STAGE_SIZE}px`,
+      height: `${MIN_STAGE_SIZE}px`,
+    });
+
+    this.stage.appendChild(this.host);
+    this.container.appendChild(this.stage);
+
+    void this.initPlayer();
+    this.startTimePoll();
+  }
+
+  private async initPlayer() {
+    await loadYouTubeApi();
+    if (!window.YT?.Player) return;
+    this.player = new window.YT.Player(this.host, {
+      width: MIN_STAGE_SIZE,
+      height: MIN_STAGE_SIZE,
+      playerVars: {
+        autoplay: 0,
+        controls: 0,
+        disablekb: 1,
+        fs: 0,
+        iv_load_policy: 3,
+        modestbranding: 1,
+        playsinline: 1,
+        rel: 0,
+      },
+      events: {
+        onReady: () => {
+          this.ready = true;
+          if (this.pendingLoad) {
+            const next = this.pendingLoad;
+            this.pendingLoad = null;
+            this.applyLoad(next.id, next.autoplay, next.start);
+          } else if (this.wantPlay) {
+            this.player?.playVideo();
+          }
+        },
+        onStateChange: (e) => {
+          this.handleStateChange(e.data);
+        },
+        onError: (e) => {
+          const code = Number(e?.data);
+          if (code === 100 || code === 101 || code === 150) {
+            this.events?.error('unavailable');
+          } else {
+            this.events?.error('failed');
+          }
+        },
+      },
+    });
+  }
+
+  private handleStateChange(state: number) {
+    const PS = window.YT?.PlayerState;
+    if (state === (PS?.PLAYING ?? 1)) {
+      this.events?.playing();
+    } else if (state === (PS?.PAUSED ?? 2)) {
+      this.events?.paused();
+    } else if (state === (PS?.BUFFERING ?? 3)) {
+      this.events?.buffering();
+    } else if (state === (PS?.ENDED ?? 0)) {
+      this.events?.ended();
+    }
+  }
+
+  private startTimePoll() {
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.pollTimer = setInterval(() => {
+      if (this.ready && this.player && this.wantPlay) {
+        this.events?.time();
+      }
+    }, 500);
+  }
+
+  setMode(mode: StageMode) {
+    this.mode = mode;
+    this.stage.className = `yt-stage yt-stage--${mode}`;
+    Object.assign(this.stage.style, {
+      position: 'fixed',
+      left: '-9999px',
+      top: '0px',
+      width: `${MIN_STAGE_SIZE}px`,
+      height: `${MIN_STAGE_SIZE}px`,
       opacity: '0.01',
       pointerEvents: 'none',
       overflow: 'hidden',
     });
-
-    const host = document.createElement('div');
-    host.className = 'yt-stage__player';
-    Object.assign(host.style, {
-      width: '200px',
-      height: '200px',
-    });
-
-    this.stage.appendChild(host);
-    document.body.appendChild(this.stage);
-
-    loadApi()
-      .then((YT) => {
-        this.player = new YT.Player(host, {
-          width: 200,
-          height: 200,
-          playerVars: {
-            playsinline: 1, // en iPhone, dentro de la página y no a pantalla completa
-            controls: 0,
-            rel: 0,
-            iv_load_policy: 3,
-            fs: 0,
-            disablekb: 1,
-            origin: typeof window !== 'undefined' ? window.location.origin : '',
-          },
-          events: {
-            onReady: () => {
-              this.ready = true;
-              this.player?.unMute?.();
-              this.player?.setVolume?.(100);
-              if (this.pending) {
-                const p = this.pending;
-                this.pending = null;
-                this.load(p.id, p.autoplay, p.start);
-              }
-            },
-            onStateChange: (e: { data: number }) => this.onState(e.data),
-            onError: (e: { data: number }) => this.onError(e.data),
-          },
-        });
-      })
-      .catch(() => this.ev?.error('failed'));
-  }
-
-  bind(events: BackendEvents) {
-    this.ev = events;
-  }
-
-  setMode(mode: StageMode) {
-  this.stage.className = `yt-stage yt-stage--${mode}`;
   }
 
   load(id: string, autoplay: boolean, start: number) {
+    this.wantPlay = autoplay;
     if (!this.ready || !this.player) {
-      this.pending = { id, autoplay, start };
+      this.pendingLoad = { id, autoplay, start };
       return;
     }
-    this.lastStart = start;
-    const opts = { videoId: id, startSeconds: start > 0 ? Math.floor(start) : undefined };
-    this.player.unMute?.();
+    this.applyLoad(id, autoplay, start);
+  }
+
+  private applyLoad(id: string, autoplay: boolean, start: number) {
+    const s = Math.max(0, Math.floor(start || 0));
     if (autoplay) {
-      this.player.loadVideoById(opts);
-      this.armBlockDetection();
+      this.player?.loadVideoById({ videoId: id, startSeconds: s });
+      this.player?.playVideo();
     } else {
-      this.player.cueVideoById(opts);
+      this.player?.cueVideoById({ videoId: id, startSeconds: s });
     }
   }
 
   play() {
-    if (!this.player || !this.ready) {
-      if (this.pending) this.pending.autoplay = true;
+    this.wantPlay = true;
+    if (!this.ready || !this.player) {
+      if (this.pendingLoad) this.pendingLoad.autoplay = true;
       return;
     }
-    this.player.unMute?.();
     this.player.playVideo();
-    this.armBlockDetection();
   }
 
   pause() {
-    if (this.pending) this.pending.autoplay = false;
-    this.clearBlockDetection();
-    this.player?.pauseVideo();
+    this.wantPlay = false;
+    if (!this.ready || !this.player) {
+      if (this.pendingLoad) this.pendingLoad.autoplay = false;
+      return;
+    }
+    this.player.pauseVideo();
   }
 
   seek(seconds: number) {
-    if (this.pending) this.pending.start = seconds;
-    this.player?.seekTo(seconds, true);
-  }
-
-  currentTime() {
-    try {
-      return this.player?.getCurrentTime() ?? this.lastStart;
-    } catch {
-      return 0;
+    if (!Number.isFinite(seconds)) return;
+    const t = Math.max(0, seconds);
+    if (!this.ready || !this.player) {
+      if (this.pendingLoad) this.pendingLoad.start = t;
+      return;
     }
+    this.player.seekTo(t, true);
   }
 
-  duration() {
-    try {
-      const d = this.player?.getDuration() ?? NaN;
-      return d > 0 ? d : NaN;
-    } catch {
-      return NaN;
-    }
+  currentTime(): number {
+    if (!this.ready || !this.player || typeof this.player.getCurrentTime !== 'function') return 0;
+    const t = this.player.getCurrentTime();
+    return Number.isFinite(t) && t >= 0 ? t : 0;
   }
 
-  private onState(s: number) {
-    switch (s) {
-      case STATE.PLAYING:
-        this.clearBlockDetection();
-        this.startTimer();
-        this.ev?.playing();
-        break;
-      case STATE.PAUSED:
-        this.stopTimer();
-        this.ev?.paused();
-        break;
-      case STATE.BUFFERING:
-        this.ev?.buffering();
-        break;
-      case STATE.ENDED:
-        this.stopTimer();
-        this.ev?.ended();
-        break;
-      case STATE.CUED:
-        this.stopTimer();
-        this.ev?.paused();
-        this.ev?.time();
-        break;
-    }
+  duration(): number {
+    if (!this.ready || !this.player || typeof this.player.getDuration !== 'function') return 0;
+    const d = this.player.getDuration();
+    return Number.isFinite(d) && d > 0 ? d : 0;
   }
 
-  private onError(code: number) {
-    this.clearBlockDetection();
-    this.stopTimer();
-    // 100: no existe o es privado · 101/150: el propietario no permite reproducirlo fuera de YouTube
-    this.ev?.error(code === 100 || code === 101 || code === 150 ? 'unavailable' : 'failed');
-  }
-
-  /** Si tras pedir reproducir el vídeo no arranca, el navegador exige un toque directo. */
-  private armBlockDetection() {
-    this.clearBlockDetection();
-    this.blockTimer = window.setTimeout(() => {
-      const st = this.player?.getPlayerState();
-      if (st === STATE.UNSTARTED || st === STATE.CUED) this.ev?.blocked();
-    }, 4000);
-  }
-
-  private clearBlockDetection() {
-    window.clearTimeout(this.blockTimer);
-  }
-
-  private startTimer() {
-    this.stopTimer();
-    this.timer = window.setInterval(() => this.ev?.time(), 500);
-  }
-
-  private stopTimer() {
-    window.clearInterval(this.timer);
+  bind(events: BackendEvents) {
+    this.events = events;
   }
 }
