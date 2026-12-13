@@ -142,7 +142,6 @@ export class PlayerEngine {
           if (document.visibilityState === 'hidden' && this.wantPlay) {
             this.registerMediaSession();
             this.updatePositionState();
-            this.backend.play();
           }
         });
       }
