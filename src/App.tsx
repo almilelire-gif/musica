@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { HashRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { FullPlayer } from './components/FullPlayer';
 import { IconHome, IconLibrary, IconSearch } from './components/Icons';
-import { DockVideoSlot, MiniPlayer } from './components/MiniPlayer';
+import { MiniPlayer } from './components/MiniPlayer';
 import { VideoStage } from './components/VideoStage';
 import { hasApiKey } from './api/youtube';
 import { Setup } from './screens/Setup';
@@ -25,7 +25,6 @@ import { SettingsScreen } from './screens/Settings';
 import { refreshLibraryIfDue } from './library/refresh';
 import { useShortcuts } from './components/shortcuts';
 import { UpdateBanner } from './components/UpdateBanner';
-import { PocketMode } from './components/PocketMode';
 import { LogoMark } from './components/Logo';
 
 const NAV = [
@@ -102,7 +101,6 @@ function Shell() {
         </Routes>
       </main>
       <div className="dock">
-        <DockVideoSlot />
         <MiniPlayer />
         <Nav className="tabbar" />
       </div>
@@ -112,7 +110,6 @@ function Shell() {
       <PlaylistPicker />
       <Toast />
       <UpdateBanner />
-      <PocketMode />
     </div>
   );
 }

@@ -9,7 +9,7 @@
 
 import type { BackendEvents, MediaBackend } from './engine';
 
-export type StageMode = 'hidden' | 'dock' | 'full' | 'pocket';
+export type StageMode = 'hidden' | 'dock' | 'full';
 
 // Tipos mínimos de la API de YouTube que usamos.
 interface YTPlayer {

@@ -4,18 +4,22 @@ import { player, useCurrentTrack, usePlayer } from '../player/usePlayer';
 import { useIsLiked } from '../library/store';
 import { likeLabel, toggleLike } from '../library/like';
 import { Artwork } from './Artwork';
-import { IconChevronDown, IconClose, IconHeart, IconMore, IconNext, IconPause, IconPlay, IconPrev, IconQueue, IconRepeat, IconShuffle } from './Icons';
+import { IconChevronDown, IconClose, IconHeart, IconMore, IconNext, IconPause, IconPlay, IconPrev, IconRepeat, IconShuffle } from './Icons';
 import { SeekBar } from './SeekBar';
 import { SleepTimer } from './SleepTimer';
-import { PocketButton } from './PocketMode';
 import { formatTime } from './format';
-import { Equalizer } from './TrackRow';
 import { ui, useUi } from './ui';
 
 export function FullPlayer() {
   const { playerOpen, playerTab } = useUi();
   const track = useCurrentTrack();
   const navigate = useNavigate();
+
+  // La posición del vídeo depende de la pestaña (con «Cola» no hay portada).
+  useEffect(() => {
+    document.body.classList.toggle('fp-queue', playerOpen && playerTab === 'queue');
+    return () => document.body.classList.remove('fp-queue');
+  }, [playerOpen, playerTab]);
 
   useEffect(() => {
     if (!playerOpen) return;
@@ -55,35 +59,53 @@ export function FullPlayer() {
         </button>
       </header>
 
-      {/* Portada grande; el vídeo de YouTube (200×200, el mínimo) se coloca en su esquina. Ver VideoStage. */}
-      <div className="full-cover">
-        <Artwork art={track.artwork} size="large" eager />
-      </div>
+      {/* La portada manda; el vídeo de YouTube (200×200, el mínimo) va en la ficha de debajo, junto al título. Ver VideoStage. */}
+      {playerTab === 'now' && (
+        <div className="full-cover">
+          <Artwork art={track.artwork} size="large" eager />
+        </div>
+      )}
+      <NowCard onArtist={goArtist} />
 
-      {playerTab === 'now' ? <NowPlaying onArtist={goArtist} /> : <QueueView />}
+      {playerTab === 'now' ? <NowControls /> : <QueueView />}
     </div>
   );
 }
 
-function NowPlaying({ onArtist }: { onArtist: () => void }) {
+/** Ficha de la canción: el hueco del vídeo a la izquierda y los datos a su lado. */
+function NowCard({ onArtist }: { onArtist: () => void }) {
   const track = useCurrentTrack()!;
-  const { status, shuffle, repeat } = usePlayer();
   const liked = useIsLiked(track.id);
+  return (
+    <div className="now-card">
+      <div className="now-card__video" aria-hidden="true" />
+      <div className="now-card__side">
+        <h1 className="now__title">{track.title}</h1>
+        <button className="now__artist" onClick={onArtist}>
+          {track.artist.name}
+        </button>
+        <div className="now-card__actions">
+          <button className={`icon-btn like-btn ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
+            <IconHeart size={24} filled={liked} />
+          </button>
+          <SleepTimer />
+        </div>
+        {track.permalink && (
+          <a className="attribution" href={track.permalink} target="_blank" rel="noreferrer">
+            Ver en YouTube
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function NowControls() {
+  const { status, shuffle, repeat } = usePlayer();
   const playing = status === 'playing' || status === 'loading';
 
   return (
     <div className="now">
-      <div className="now__meta">
-        <div className="now__text">
-          <h1 className="now__title">{track.title}</h1>
-          <button className="now__artist" onClick={onArtist}>
-            {track.artist.name}
-          </button>
-        </div>
-        <button className={`icon-btn like-btn ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
-          <IconHeart size={26} filled={liked} />
-        </button>
-      </div>
       <SeekBar />
       <div className="controls">
         <button className={`icon-btn ${shuffle ? 'is-active' : ''}`} onClick={() => player.setShuffle(!shuffle)} aria-label="Aleatorio" aria-pressed={shuffle}>
@@ -106,42 +128,16 @@ function NowPlaying({ onArtist }: { onArtist: () => void }) {
           <IconRepeat size={22} one={repeat === 'one'} />
         </button>
       </div>
-      <div className="now__foot">
-        <button className="icon-btn" onClick={() => ui.setPlayerTab('queue')} aria-label="Ver cola">
-          <IconQueue size={22} />
-        </button>
-        <SleepTimer />
-        <PocketButton />
-        {track.permalink && (
-          <a className="attribution" href={track.permalink} target="_blank" rel="noreferrer">
-            Ver en YouTube
-          </a>
-        )}
-      </div>
     </div>
   );
 }
 
 function QueueView() {
-  const { queue, index, status } = usePlayer();
+  const { queue, index } = usePlayer();
   const upcoming = queue.slice(index + 1);
-  const current = queue[index];
 
   return (
     <div className="queue">
-      {current && (
-        <>
-          <h2 className="queue__label">Sonando ahora</h2>
-          <div className="queue__item is-current">
-            <Artwork art={current.artwork} size="small" />
-            <span className="queue__text">
-              <span className="queue__title">{current.title}</span>
-              <span className="queue__sub">{current.artist.name}</span>
-            </span>
-            {(status === 'playing' || status === 'loading') && <Equalizer />}
-          </div>
-        </>
-      )}
       <h2 className="queue__label">A continuación {upcoming.length ? `(${upcoming.length})` : ''}</h2>
       {upcoming.length === 0 && <p className="queue__empty">No hay más canciones en la cola.</p>}
       <ol className="queue__list">

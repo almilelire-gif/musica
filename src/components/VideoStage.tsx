@@ -9,9 +9,9 @@ import { ui, useUi } from './ui';
 export function VideoStage() {
   const track = useCurrentTrack();
   const { status } = usePlayer();
-  const { playerOpen, dockCollapsed, pocket } = useUi();
+  const { playerOpen, dockCollapsed } = useUi();
 
-  const mode = !track ? 'hidden' : pocket ? 'pocket' : playerOpen ? 'full' : dockCollapsed ? 'hidden' : 'dock';
+  const mode = !track ? 'hidden' : playerOpen ? 'full' : dockCollapsed ? 'hidden' : 'dock';
 
   useEffect(() => {
     backend.setMode(mode);
