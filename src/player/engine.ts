@@ -1,3 +1,6 @@
+// Motor de reproducción: cola, aleatorio, repetir, Media Session y persistencia.
+// No sabe nada de YouTube: controla un `MediaBackend` (ver player/youtube.ts).
+
 import { playableId, type Artwork, type Track } from '../api/types';
 
 export type RepeatMode = 'off' | 'all' | 'one';
@@ -9,7 +12,9 @@ export interface PlayerState {
   status: Status;
   shuffle: boolean;
   repeat: RepeatMode;
+  /** Mensaje breve para el usuario (errores, avisos). */
   notice?: { id: number; text: string };
+  /** Temporizador de apagado: a una hora (ms) o al terminar la canción. */
   sleep?: Sleep;
 }
 
@@ -25,16 +30,24 @@ export interface BackendEvents {
   paused(): void;
   buffering(): void;
   ended(): void;
+  /** `unavailable`: el vídeo no existe o no se puede reproducir fuera de YouTube. */
   error(kind: 'unavailable' | 'failed'): void;
   time(): void;
+  /** El navegador no dejó empezar sin un toque directo (típico de iPhone). */
   blocked(): void;
 }
 
+/**
+ * Busca el vídeo de una canción del catálogo. Devuelve el id del vídeo (y, si quiere,
+ * datos para completar la canción: miniatura, enlace…) o null si no hay ninguno.
+ */
 export type Resolver = (track: Track) => Promise<{ videoId: string; patch?: Partial<Track> } | null>;
 
+/** Error del buscador de vídeos que hay que enseñar tal cual (p. ej. cupo agotado). */
 export class ResolveError extends Error {}
 
 export interface MediaBackend {
+  /** Carga un vídeo. Con autoplay=false solo lo deja preparado (miniatura visible). */
   load(id: string, autoplay: boolean, start: number): void;
   play(): void;
   pause(): void;
@@ -77,6 +90,7 @@ export class PlayerEngine {
   private pendingPosition = 0;
   private resolver: Resolver | null = null;
   private resolveToken = 0;
+  /** Buscando el vídeo de una canción del catálogo: la pausa del vídeo anterior no cuenta. */
   private resolving = false;
 
   private snapshot: PlayerState;
@@ -84,6 +98,7 @@ export class PlayerEngine {
   private listeners = new Set<() => void>();
   private progressListeners = new Set<() => void>();
   private trackStartListeners = new Set<(t: Track) => void>();
+  /** Portada oficial (cuadrada) de una canción, si se conoce: para la pantalla de bloqueo. */
   private coverFor: (t: Track) => Artwork | undefined = () => undefined;
 
   constructor(
@@ -106,7 +121,7 @@ export class PlayerEngine {
         if (this.status === 'playing') return;
         this.wantPlay = false;
         this.setStatus('paused');
-        this.notify('Toca reproducir para continuar');
+        this.notify('Toca el vídeo para empezar a reproducir');
       },
     });
 
@@ -134,6 +149,7 @@ export class PlayerEngine {
     }
   }
 
+  /** Quién busca el vídeo de las canciones del catálogo. */
   setResolver(fn: Resolver) {
     this.resolver = fn;
   }
@@ -142,10 +158,13 @@ export class PlayerEngine {
     this.coverFor = fn;
   }
 
+  /** Vuelve a poner los datos de la canción en la pantalla de bloqueo (p. ej. al llegar su portada). */
   refreshMetadata() {
     const cur = this.queue[this.index];
     if (cur) this.updateMetadata(cur);
   }
+
+  // ---------------- Suscripción (para React) ----------------
 
   subscribe = (fn: () => void) => {
     this.listeners.add(fn);
@@ -168,6 +187,9 @@ export class PlayerEngine {
     return this.queue[this.index];
   }
 
+  // ---------------- Acciones ----------------
+
+  /** Sustituye la cola y empieza a sonar. Llamar directamente desde un toque/clic. */
   playQueue(tracks: Track[], startIndex = 0, opts: { shuffle?: boolean } = {}) {
     if (!tracks.length) return;
     if (opts.shuffle !== undefined) this.shuffle = opts.shuffle;
@@ -323,6 +345,7 @@ export class PlayerEngine {
     this.commit();
   }
 
+  /** Temporizador de apagado: minutos, 'track' (al acabar la canción) o null para quitarlo. */
   setSleep(when: number | 'track' | null) {
     clearTimeout(this.sleepTimer);
     this.sleepTimer = undefined;
@@ -352,6 +375,8 @@ export class PlayerEngine {
     }
   }
 
+  // ---------------- Internos ----------------
+
   private load(i: number, autoplay: boolean, start = 0) {
     const track = this.queue[i];
     if (!track) return;
@@ -364,12 +389,14 @@ export class PlayerEngine {
     this.emitProgress();
     this.updateMetadata(track);
     this.registerMediaSession();
+    // El estado se fija ANTES de pedir el vídeo: el reproductor puede avisar de "sonando" enseguida.
     this.setStatus(autoplay ? 'loading' : 'paused', false);
     this.commit();
     this.updatePositionState();
     this.startBackend(track, autoplay, start);
   }
 
+  /** Pide el vídeo al reproductor; si es una canción del catálogo sin vídeo, antes lo busca. */
   private startBackend(track: Track, autoplay: boolean, start: number) {
     const token = ++this.resolveToken;
     this.resolving = false;
@@ -382,6 +409,7 @@ export class PlayerEngine {
       this.onError('unavailable');
       return;
     }
+    // Mientras se busca, el reproductor no debe seguir con la canción anterior.
     this.resolving = true;
     this.backend.pause();
     const stillCurrent = () => token === this.resolveToken && this.current?.id === track.id && this.loadedId === track.id;
@@ -413,6 +441,7 @@ export class PlayerEngine {
     );
   }
 
+  /** Cambia una canción de la cola por su versión con vídeo (en las dos colas). */
   private replaceTrack(old: Track, next: Track) {
     const i = this.queue.indexOf(old);
     if (i >= 0) this.queue[i] = next;
@@ -451,6 +480,7 @@ export class PlayerEngine {
       this.sleepNow();
       return;
     }
+    // Síncrono: la siguiente se pide en el mismo evento.
     if (this.repeat === 'one') {
       this.backend.seek(0);
       this.backend.play();
@@ -497,6 +527,8 @@ export class PlayerEngine {
     this.emitProgress();
     this.persist();
   }
+
+  // ---------------- Media Session ----------------
 
   private updateMetadata(track: Track) {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
@@ -570,12 +602,15 @@ export class PlayerEngine {
     }
   }
 
+  // ---------------- Estado / persistencia ----------------
+
   private setStatus(s: Status, emit = true) {
     if (this.status === s) return;
     this.status = s;
     if (emit) this.commit(false);
   }
 
+  /** Muestra un aviso breve (toast). */
   notify(text: string) {
     this.notice = { id: Date.now() + Math.random(), text };
     this.commit(false);
@@ -637,6 +672,7 @@ export class PlayerEngine {
       if (!raw) return;
       const s = JSON.parse(raw);
       if (!Array.isArray(s.queue) || !s.queue.length) return;
+      // Normas de la API de YouTube: no guardar sus datos más de 30 días sin refrescarlos.
       if (typeof s.savedAt === 'number' && Date.now() - s.savedAt > 30 * 24 * 3600 * 1000) {
         this.storage.removeItem(STORAGE_KEY);
         return;
@@ -658,32 +694,3 @@ export class PlayerEngine {
     }
   }
 }
-```[cite: 1]
-
-### `public/sw.js`
-
-```js
-const CACHE_NAME = 'mile-music-v1';
-const STATIC_ASSETS = ['/', '/index.html'];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).then(() => self.skipWaiting()),
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()),
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request)),
-  );
-});
