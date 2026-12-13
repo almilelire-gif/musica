@@ -1,6 +1,5 @@
 // Adaptador del reproductor embebido de YouTube (IFrame API) a `MediaBackend`.
-// Mantiene un contenedor mínimo de 200x200px fuera de pantalla para estabilidad del API
-// y compatibilidad con la reproducción en segundo plano.
+// El vídeo se ve siempre mientras suena, a 200×200 px como mínimo, encima de su hueco.
 
 import type { BackendEvents, MediaBackend } from './engine';
 
@@ -86,17 +85,8 @@ export class YouTubeBackend implements MediaBackend {
     this.stage = document.createElement('div');
     this.stage.className = 'yt-stage yt-stage--dock';
     this.stage.setAttribute('aria-hidden', 'true');
-    Object.assign(this.stage.style, {
-      position: 'fixed',
-      left: '-9999px',
-      top: '0px',
-      width: `${MIN_STAGE_SIZE}px`,
-      height: `${MIN_STAGE_SIZE}px`,
-      opacity: '0.01',
-      pointerEvents: 'none',
-      overflow: 'hidden',
-      zIndex: '-1',
-    });
+    // La posición la pone la hoja de estilos según el modo (.yt-stage--dock / --full / --hidden):
+    // el vídeo se ve encima de su hueco en el mini-reproductor o en «Sonando».
 
     this.host = document.createElement('div');
     this.host.className = 'yt-host';
@@ -178,17 +168,7 @@ export class YouTubeBackend implements MediaBackend {
 
   setMode(mode: StageMode) {
     this.mode = mode;
-    this.stage.className = `yt-stage yt-stage--${mode}`;
-    Object.assign(this.stage.style, {
-      position: 'fixed',
-      left: '-9999px',
-      top: '0px',
-      width: `${MIN_STAGE_SIZE}px`,
-      height: `${MIN_STAGE_SIZE}px`,
-      opacity: '0.01',
-      pointerEvents: 'none',
-      overflow: 'hidden',
-    });
+    this.stage.className = `yt-stage yt-stage--${this.mode}`;
   }
 
   load(id: string, autoplay: boolean, start: number) {
