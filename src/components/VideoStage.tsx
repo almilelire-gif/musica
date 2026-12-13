@@ -3,8 +3,8 @@ import { backend, player, useCurrentTrack, usePlayer } from '../player/usePlayer
 import { ui, useUi } from './ui';
 
 /**
- * Coloca el reproductor de YouTube (que vive fuera de React, para no recargarse nunca)
- * en el sitio que toca: mini-reproductor, pantalla completa u oculto.
+ * Coloca el reproductor de YouTube (que vive fuera de React, para no recargarse nunca):
+ * siempre en el centro de la pantalla, navegando ('dock') o en «Sonando» ('full'), u oculto.
  */
 export function VideoStage() {
   const track = useCurrentTrack();
@@ -15,7 +15,6 @@ export function VideoStage() {
 
   useEffect(() => {
     backend.setMode(mode);
-    document.body.classList.toggle('has-dock-video', mode === 'dock');
   }, [mode]);
 
   // Si el vídeo se oculta mientras suena, se pausa (YouTube exige que sea visible).

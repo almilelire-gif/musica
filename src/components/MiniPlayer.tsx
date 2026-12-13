@@ -8,9 +8,9 @@ import { ProgressLine } from './SeekBar';
 import { ui, useUi } from './ui';
 
 /**
- * Mini-reproductor. Mientras suena es una tarjeta: el vídeo de YouTube (200×200, el mínimo)
- * ocupa el sitio de la carátula, a la izquierda, y los datos y controles van a su lado.
- * Recogido, es una barra compacta con la carátula (y la música en pausa: el vídeo debe verse).
+ * Mini-reproductor: una barra con la miniatura de la canción y los controles.
+ * El vídeo de YouTube no va aquí: se ve solo, en el centro de la pantalla (ver VideoStage).
+ * Ocultarlo pausa la música, porque YouTube exige que el vídeo se vea mientras suena.
  */
 export function MiniPlayer() {
   const track = useCurrentTrack();
@@ -21,7 +21,6 @@ export function MiniPlayer() {
   if (!track) return null;
   const playing = status === 'playing' || status === 'loading';
   const withVideo = !dockCollapsed;
-  const thumb = track.artwork?.large || track.artwork?.medium || track.artwork?.small;
 
   const like = (
     <button className={`icon-btn like-btn ${liked ? 'is-active' : ''} ${pop}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
@@ -46,35 +45,6 @@ export function MiniPlayer() {
     </button>
   );
 
-  if (withVideo) {
-    return (
-      <div className="mini mini--video" role="region" aria-label="Reproductor">
-        {/* Hueco del vídeo: VideoStage coloca aquí encima el reproductor de YouTube.
-            Debajo va la miniatura, para que mientras el vídeo carga no se vea un recuadro negro. */}
-        <div className="mini__video" aria-hidden="true">
-          {thumb && <img className="mini__thumb" src={thumb} alt="" decoding="async" />}
-        </div>
-        <div className="mini__side">
-          <button className="mini__hide icon-btn" onClick={() => ui.setDockCollapsed(true)} aria-label="Ocultar vídeo (pausa la música)">
-            <IconChevronDown size={20} />
-          </button>
-          <button className="mini__info" onClick={() => ui.openPlayer()} aria-label="Abrir reproductor">
-            <span className="mini__text">
-              <span className="mini__title">{track.title}</span>
-              <span className="mini__artist">{track.artist.name}</span>
-            </span>
-          </button>
-          <div className="mini__ctrls">
-            {like}
-            {play}
-            {next}
-          </div>
-        </div>
-        <ProgressLine />
-      </div>
-    );
-  }
-
   return (
     <div className="mini" role="region" aria-label="Reproductor">
       <button className="mini__info" onClick={() => ui.openPlayer()} aria-label="Abrir reproductor">
@@ -87,6 +57,11 @@ export function MiniPlayer() {
       {like}
       {play}
       {next}
+      {withVideo && (
+        <button className="mini__hide icon-btn" onClick={() => ui.setDockCollapsed(true)} aria-label="Ocultar vídeo (pausa la música)">
+          <IconChevronDown size={20} />
+        </button>
+      )}
       <ProgressLine />
     </div>
   );

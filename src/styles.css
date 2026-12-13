@@ -4045,3 +4045,184 @@ kbd {
   height: 100%;
   object-fit: cover;
 }
+
+/* ======================================================================
+   El vídeo, solo y en el centro de la pantalla
+   El reproductor de YouTube se ve siempre en el centro, navegando por la app
+   ('dock') o en «Sonando»/«Cola» ('full'). Es apaisado (16:9), como los vídeos,
+   así que el propio reproductor no rellena con franjas negras; mide al menos
+   356×200 (YouTube pide 200×200) y no lleva marco, sombra ni fondo debajo.
+   El mini-reproductor es una barra con la miniatura de la canción.
+   ====================================================================== */
+:root {
+  --vid-w-dock: 356px;
+  --vid-h-dock: calc(var(--vid-w-dock) * 9 / 16);
+  --vid-w: max(356px, min(calc(100vw - 32px - var(--safe-left) - var(--safe-right)), 720px, calc((100dvh - 420px) * 16 / 9)));
+  --vid-h: calc(var(--vid-w) * 9 / 16);
+  /* Centro vertical de la zona visible (descontando la muesca y la barra de inicio). */
+  --mid-y: calc(50% + (var(--safe-top) - var(--safe-bottom)) / 2);
+  --mid-x: calc(50% + (var(--safe-left) - var(--safe-right)) / 2);
+}
+
+.yt-stage {
+  background: transparent;
+  border-radius: 6px;
+}
+
+.yt-stage .yt-host,
+.yt-stage .yt-stage__player,
+.yt-stage iframe {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0;
+}
+
+.yt-stage--dock,
+.yt-stage--full {
+  right: auto;
+  bottom: auto;
+  outline: none;
+  box-shadow: none;
+}
+
+.yt-stage--full,
+body.fp-queue .yt-stage--full {
+  top: calc(var(--mid-y) - var(--vid-h) / 2);
+  left: calc(var(--mid-x) - var(--vid-w) / 2);
+  width: var(--vid-w);
+  height: var(--vid-h);
+}
+
+/* Navegando: también en el centro de la pantalla, encima de la página (sin hueco ni recuadro debajo). */
+.yt-stage--dock {
+  top: calc(var(--mid-y) - var(--vid-h-dock) / 2);
+  bottom: auto;
+  left: calc(var(--mid-x) - var(--vid-w-dock) / 2);
+  width: var(--vid-w-dock);
+  height: var(--vid-h-dock);
+}
+
+@media (min-width: 900px) {
+  /* Escritorio: en el centro de la zona de contenido, a la derecha de la barra lateral. */
+  .yt-stage--dock {
+    left: calc(220px + (100vw - 220px) / 2 - var(--vid-w-dock) / 2);
+    right: auto;
+  }
+}
+
+/* «Sonando» y «Cola»: arriba la cabecera y los datos, en el centro el vídeo, abajo los controles o la cola.
+   Las dos franjas miden lo mismo, así que el hueco del vídeo queda en el centro, justo bajo el reproductor. */
+.fullplayer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--vid-h) minmax(0, 1fr);
+  justify-items: center;
+  padding-top: calc(var(--safe-top) + 8px);
+  padding-bottom: calc(var(--safe-bottom) + 8px);
+}
+
+.fullplayer__top,
+.fullplayer__bottom {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  min-height: 0;
+}
+
+.fullplayer__top {
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 14px;
+  overflow: hidden;
+}
+
+.fullplayer__bottom {
+  padding-top: 14px;
+}
+
+.now-video {
+  width: var(--vid-w);
+  height: var(--vid-h);
+  background: none;
+}
+
+.fullplayer__bottom .now {
+  flex: none;
+  justify-content: flex-start;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.fullplayer__bottom .queue {
+  min-height: 0;
+}
+
+.now-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.now-info__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.now-info .full-cover {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+}
+
+.now-info .full-cover .artwork {
+  width: 100%;
+  height: 100%;
+  border-width: 2px;
+  box-shadow: 3px 3px 0 var(--accent);
+}
+
+.now-info__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.now-info .now__title {
+  font-size: 30px;
+  padding-top: 0.14em;
+  line-height: 1;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.now-info .now__artist {
+  margin-top: 2px;
+}
+
+.now-info__extra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: -10px;
+}
+
+.now-info__extra .attribution {
+  font-size: 13px;
+}
+
+/* Barra del mini-reproductor: miniatura, datos y controles (el vídeo ya está en el centro). */
+.mini .mini__hide {
+  align-self: center;
+}

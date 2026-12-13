@@ -43,55 +43,59 @@ export function FullPlayer() {
 
   return (
     <div className="fullplayer" role="dialog" aria-modal="true" aria-label="Reproductor">
-      <header className="fullplayer__head">
-        <button className="icon-btn" onClick={() => ui.closePlayer()} aria-label="Cerrar reproductor">
-          <IconChevronDown size={28} />
-        </button>
-        <div className="seg" role="tablist">
-          <button role="tab" aria-selected={playerTab === 'now'} className={playerTab === 'now' ? 'is-active' : ''} onClick={() => ui.setPlayerTab('now')}>
-            Sonando
+      <div className="fullplayer__top">
+        <header className="fullplayer__head">
+          <button className="icon-btn" onClick={() => ui.closePlayer()} aria-label="Cerrar reproductor">
+            <IconChevronDown size={28} />
           </button>
-          <button role="tab" aria-selected={playerTab === 'queue'} className={playerTab === 'queue' ? 'is-active' : ''} onClick={() => ui.setPlayerTab('queue')}>
-            Cola
+          <div className="seg" role="tablist">
+            <button role="tab" aria-selected={playerTab === 'now'} className={playerTab === 'now' ? 'is-active' : ''} onClick={() => ui.setPlayerTab('now')}>
+              Sonando
+            </button>
+            <button role="tab" aria-selected={playerTab === 'queue'} className={playerTab === 'queue' ? 'is-active' : ''} onClick={() => ui.setPlayerTab('queue')}>
+              Cola
+            </button>
+          </div>
+          <button className="icon-btn" onClick={() => ui.openTrackMenu(track)} aria-label="Más opciones">
+            <IconMore size={22} />
           </button>
-        </div>
-        <button className="icon-btn" onClick={() => ui.openTrackMenu(track)} aria-label="Más opciones">
-          <IconMore size={22} />
-        </button>
-      </header>
+        </header>
+        <NowInfo onArtist={goArtist} withCover={playerTab === 'now'} />
+      </div>
 
-      {/* La portada manda; el vídeo de YouTube (200×200, el mínimo) va en la ficha de debajo, junto al título. Ver VideoStage. */}
-      {playerTab === 'now' && (
-        <div className="full-cover">
-          <TrackArt track={track} size="large" eager />
-        </div>
-      )}
-      <NowCard onArtist={goArtist} />
+      {/* El vídeo de YouTube, solo y en el centro de la pantalla: VideoStage lo coloca justo encima de este hueco, que no pinta nada. */}
+      <div className="now-video" aria-hidden="true" />
 
-      {playerTab === 'now' ? <NowControls /> : <QueueView />}
+      <div className="fullplayer__bottom">{playerTab === 'now' ? <NowControls /> : <QueueView />}</div>
     </div>
   );
 }
 
-/** Ficha de la canción: el hueco del vídeo a la izquierda y los datos a su lado. */
-function NowCard({ onArtist }: { onArtist: () => void }) {
+/** Datos de la canción, encima del vídeo: portada pequeña, título, artista y acciones. */
+function NowInfo({ onArtist, withCover }: { onArtist: () => void; withCover: boolean }) {
   const track = useCurrentTrack()!;
   const liked = useIsLiked(track.id);
   const pop = usePop(liked, track.id);
   return (
-    <div className="now-card">
-      <div className="now-card__video" aria-hidden="true" />
-      <div className="now-card__side">
-        <h1 className="now__title">{track.title}</h1>
-        <button className="now__artist" onClick={onArtist}>
-          {track.artist.name}
-        </button>
-        <div className="now-card__actions">
-          <button className={`icon-btn like-btn ${liked ? 'is-active' : ''} ${pop}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
-            <IconHeart size={24} filled={liked} />
+    <div className="now-info">
+      <div className="now-info__row">
+        {withCover && (
+          <div className="full-cover">
+            <TrackArt track={track} size="medium" eager />
+          </div>
+        )}
+        <div className="now-info__text">
+          <h1 className="now__title">{track.title}</h1>
+          <button className="now__artist" onClick={onArtist}>
+            {track.artist.name}
           </button>
-          <SleepTimer />
         </div>
+        <button className={`icon-btn like-btn ${liked ? 'is-active' : ''} ${pop}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
+          <IconHeart size={26} filled={liked} />
+        </button>
+      </div>
+      <div className="now-info__extra">
+        <SleepTimer />
         {track.permalink && (
           <a className="attribution" href={track.permalink} target="_blank" rel="noreferrer">
             Ver en YouTube
