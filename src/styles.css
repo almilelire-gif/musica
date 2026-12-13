@@ -4023,7 +4023,7 @@ kbd {
    pantalla (YouTube exige que se vea) ni tapa la barra de abajo.
    ====================================================================== */
 :root {
-  --video-top: 999px; --video-right: 999px; /* ← POSICIÓN DEL VÍDEO: cambia solo estos dos valores */
+  --video-top: 45px; --video-right: 45px; /* ← POSICIÓN DEL VÍDEO: cambia solo estos dos valores */
 
   /* Tamaño: 16:9 como los vídeos (sin franjas negras) y nunca menos de 200 px de alto. */
   --vid-w: 356px;
