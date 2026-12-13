@@ -60,30 +60,39 @@ export function FullPlayer() {
             <IconMore size={22} />
           </button>
         </header>
-        <NowInfo onArtist={goArtist} withCover={playerTab === 'now'} />
       </div>
 
-      {/* El vídeo de YouTube, solo y en el centro de la pantalla: VideoStage lo coloca justo encima de este hueco, que no pinta nada. */}
-      <div className="now-video" aria-hidden="true" />
-
-      <div className="fullplayer__bottom">{playerTab === 'now' ? <NowControls /> : <QueueView />}</div>
+      {/* El vídeo de YouTube no ocupa sitio aquí: flota donde diga --video-top / --video-right (styles.css). */}
+      {playerTab === 'now' ? (
+        <>
+          <div className="fullplayer__mid">
+            <div className="full-cover">
+              <TrackArt track={track} size="large" eager />
+            </div>
+          </div>
+          <div className="fullplayer__bottom">
+            <NowInfo onArtist={goArtist} />
+            <NowControls />
+          </div>
+        </>
+      ) : (
+        <div className="fullplayer__mid fullplayer__mid--queue">
+          <NowInfo onArtist={goArtist} />
+          <QueueView />
+        </div>
+      )}
     </div>
   );
 }
 
-/** Datos de la canción, encima del vídeo: portada pequeña, título, artista y acciones. */
-function NowInfo({ onArtist, withCover }: { onArtist: () => void; withCover: boolean }) {
+/** Datos de la canción: título, artista y acciones. */
+function NowInfo({ onArtist }: { onArtist: () => void }) {
   const track = useCurrentTrack()!;
   const liked = useIsLiked(track.id);
   const pop = usePop(liked, track.id);
   return (
     <div className="now-info">
       <div className="now-info__row">
-        {withCover && (
-          <div className="full-cover">
-            <TrackArt track={track} size="medium" eager />
-          </div>
-        )}
         <div className="now-info__text">
           <h1 className="now__title">{track.title}</h1>
           <button className="now__artist" onClick={onArtist}>
