@@ -6,7 +6,8 @@
 // reintentar con calma si el servidor está ocupado (503). Las respuestas se guardan 1 día.
 
 import type { Artwork, Track } from '../api/types';
-import { compact } from '../api/dedupe';
+import { artistKey, channelBase, compact, primaryArtist } from '../api/dedupe';
+import { coreTitle } from '../api/youtube';
 
 const API = 'https://musicbrainz.org/ws/2';
 const CAA = 'https://coverartarchive.org';
@@ -71,14 +72,17 @@ async function fetchJson(url: string, signal?: AbortSignal): Promise<Json> {
   }
 }
 
-/** GET a la API de MusicBrainz, en fila con las demás y con caché de 1 día. */
-function mb(path: string, params: Record<string, string | number>, signal?: AbortSignal): Promise<Json> {
+/**
+ * GET a la API de MusicBrainz, en fila con las demás y con caché de 1 día.
+ * `store: false`: no se guarda en localStorage (las portadas tienen su propia caché).
+ */
+function mb(path: string, params: Record<string, string | number>, signal?: AbortSignal, store = true): Promise<Json> {
   const url = new URL(API + path);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v));
   url.searchParams.set('fmt', 'json');
   const key = url.toString();
   if (memory.has(key)) return Promise.resolve(memory.get(key) as Json);
-  const cached = readCache()[key];
+  const cached = store ? readCache()[key] : undefined;
   if (cached && Date.now() - cached.t < CACHE_TTL) {
     memory.set(key, cached.v);
     return Promise.resolve(cached.v as Json);
@@ -87,7 +91,7 @@ function mb(path: string, params: Record<string, string | number>, signal?: Abor
   chain = run.catch(() => undefined);
   return run.then((v) => {
     memory.set(key, v);
-    writeCache(key, v);
+    if (store) writeCache(key, v);
     return v;
   });
 }
@@ -97,6 +101,39 @@ export function _resetCatalog() {
   last = 0;
   chain = Promise.resolve();
   memory.clear();
+}
+
+// ---------------- Portada de una canción ----------------
+
+/** Título para comparar: sin paréntesis ni corchetes ("La Plena (W Sound 05)" → "la plena"). */
+const bareTitle = (s: string) => compact(coreTitle(s.replace(/\s*[([][^)\]]*[)\]]/g, ' ')));
+
+/**
+ * De los resultados de una búsqueda de grabaciones, el disco cuya portada es la de la canción:
+ * la edición oficial más antigua de un álbum, EP o single del artista (no recopilatorios,
+ * directos, remezclas ni sesiones de DJ). `byIsrc`: los resultados ya son esa grabación exacta.
+ * null si nada encaja: mejor la miniatura del vídeo que la portada de otra canción.
+ */
+export function bestReleaseGroup(recordings: Json[], title: string, artist: string, byIsrc = false): string | null {
+  const wantT = bareTitle(title);
+  const wantA = artistKey(primaryArtist(artist));
+  let best: { id: string; date: string } | null = null;
+  for (const rec of recordings) {
+    if (!byIsrc) {
+      if ((rec.score ?? 100) < 85 || !wantT || bareTitle(String(rec.title ?? '')) !== wantT) continue;
+      const credit = compact(creditName(rec['artist-credit']));
+      if (!wantA || !credit.includes(wantA)) continue;
+    }
+    for (const rel of rec.releases ?? []) {
+      const rg = rel['release-group'] ?? {};
+      if (rel.status && rel.status !== 'Official') continue;
+      if (!KINDS[rg['primary-type']] || (rg['secondary-types'] ?? []).some((t: string) => SKIP_SECONDARY.has(t))) continue;
+      if (!rg.id) continue;
+      const date = String(rel.date || rg['first-release-date'] || '9999');
+      if (!best || date < best.date) best = { id: rg.id, date };
+    }
+  }
+  return best?.id ?? null;
 }
 
 // ---------------- Conversión ----------------
@@ -259,6 +296,23 @@ export const catalog = {
     const album = toAlbum(releaseGroupId, res.releases ?? [], artistId);
     if (!album) throw new CatalogError('Este disco no tiene canciones en el catálogo.');
     return album;
+  },
+
+  /**
+   * El disco (release group) de una canción, para enseñar su portada oficial.
+   * Con ISRC se busca esa grabación exacta; si no, por título y artista.
+   */
+  coverGroup: async (t: Pick<Track, 'title' | 'artist' | 'isrc'>, signal?: AbortSignal): Promise<string | null> => {
+    if (t.isrc) {
+      const res = await mb('/recording', { query: `isrc:${t.isrc.replace(/[^A-Za-z0-9]/g, '')}`, limit: 25 }, signal, false);
+      const found = bestReleaseGroup(res.recordings ?? [], t.title, t.artist.name, true);
+      if (found) return found;
+    }
+    const title = t.title.replace(/\s*[([][^)\]]*[)\]]/g, ' ').replace(/["\\]/g, ' ').trim();
+    const artist = channelBase(primaryArtist(t.artist.name)).replace(/["\\]/g, ' ').trim();
+    if (!title || !artist) return null;
+    const res = await mb('/recording', { query: `recording:"${title}" AND artist:"${artist}"`, limit: 25 }, signal, false);
+    return bestReleaseGroup(res.recordings ?? [], t.title, t.artist.name);
   },
 
   /** Discos cuyo título coincide con una búsqueda (gratis: no gasta cupo de YouTube). */

@@ -1,6 +1,6 @@
 import type { Track } from '../api/types';
 import { useCurrentTrack, usePlayer } from '../player/usePlayer';
-import { Artwork } from './Artwork';
+import { TrackArt } from './Artwork';
 import { formatTime } from './format';
 import { IconHeart, IconMore } from './Icons';
 import { useIsLiked } from '../library/store';
@@ -38,7 +38,7 @@ export function TrackRow({ track, index, numbered, ranked, onPlay }: Props) {
           <span className="track-row__num">{isPlaying ? <Equalizer /> : (index ?? 0) + 1}</span>
         ) : (
           <span className="track-row__art">
-            <Artwork art={track.artwork} size="small" />
+            <TrackArt track={track} size="small" />
             {isPlaying && (
               <span className="track-row__overlay">
                 <Equalizer />

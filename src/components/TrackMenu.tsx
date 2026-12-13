@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useIsLiked } from '../library/store';
 import { toggleLike } from '../library/like';
 import { player } from '../player/usePlayer';
-import { Artwork } from './Artwork';
+import { TrackArt } from './Artwork';
 import { IconExternal, IconHeart, IconListAdd, IconPlus, IconQueue, IconRadio, IconUser } from './Icons';
 import { ui, useUi } from './ui';
 import { cachedVideo } from '../catalog/resolve';
@@ -36,7 +36,7 @@ export function TrackMenu() {
     <div className="sheet-backdrop" onClick={close}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={`Opciones de ${track.title}`} onClick={(e) => e.stopPropagation()}>
         <div className="sheet__head">
-          <Artwork art={track.artwork} size="small" />
+          <TrackArt track={track} size="small" />
           <div>
             <div className="sheet__title">{track.title}</div>
             <div className="sheet__sub">{track.artist.name}</div>

@@ -2,7 +2,7 @@ import { player, useCurrentTrack, usePlayer } from '../player/usePlayer';
 import { useIsLiked } from '../library/store';
 import { usePop } from './usePop';
 import { likeLabel, toggleLike } from '../library/like';
-import { Artwork } from './Artwork';
+import { TrackArt } from './Artwork';
 import { IconChevronDown, IconHeart, IconNext, IconPause, IconPlay } from './Icons';
 import { ProgressLine } from './SeekBar';
 import { ui, useUi } from './ui';
@@ -74,7 +74,7 @@ export function MiniPlayer() {
   return (
     <div className="mini" role="region" aria-label="Reproductor">
       <button className="mini__info" onClick={() => ui.openPlayer()} aria-label="Abrir reproductor">
-        <Artwork art={track.artwork} size="small" className="mini__art" />
+        <TrackArt track={track} size="small" className="mini__art" />
         <span className="mini__text">
           <span className="mini__title">{track.title}</span>
           <span className="mini__artist">{track.artist.name}</span>

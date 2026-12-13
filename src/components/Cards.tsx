@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Artist, Playlist, Track } from '../api/types';
-import { Artwork } from './Artwork';
+import { Artwork, TrackArt } from './Artwork';
 import type { Release } from '../catalog/musicbrainz';
 
 export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
@@ -44,8 +44,8 @@ export function ArtistCard({ artist }: { artist: Artist }) {
 
 export function TrackCard({ track, onPlay }: { track: Track; onPlay: () => void }) {
   return (
-    <button className="card" onClick={onPlay} aria-label={`Reproducir ${track.title} de ${track.artist.name}`}>
-      <Artwork art={track.artwork} size="medium" />
+    <button className="card card--track" onClick={onPlay} aria-label={`Reproducir ${track.title} de ${track.artist.name}`}>
+      <TrackArt track={track} size="medium" />
       <span className="card__title">{track.title}</span>
       <span className="card__sub">{track.artist.name}</span>
     </button>

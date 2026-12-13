@@ -4,11 +4,26 @@ import { trackListening } from '../library/stats';
 import { PlayerEngine, type PlayerState, type Progress } from './engine';
 import { YouTubeBackend } from './youtube';
 import { resolveVideo } from '../catalog/resolve';
+import { cachedCover, requestCover, subscribeCovers } from '../catalog/covers';
 
 export const backend = new YouTubeBackend();
 export const player = new PlayerEngine(backend);
 // Las canciones del catálogo (discos, playlists importadas) buscan su vídeo al sonar.
 player.setResolver(resolveVideo);
+
+// La pantalla de bloqueo enseña la portada oficial en cuanto se conoce.
+player.setCoverProvider(cachedCover);
+player.onTrackStart((t) => requestCover(t));
+let lastCover = '';
+subscribeCovers(() => {
+  const s = player.getState();
+  const cur = s.queue[s.index];
+  const src = cur ? cachedCover(cur)?.medium ?? '' : '';
+  if (src && src !== lastCover) {
+    lastCover = src;
+    player.refreshMetadata();
+  }
+});
 
 // Cada canción que empieza a sonar pasa a "Escuchado recientemente".
 player.onTrackStart((t) => library.addRecent(t));

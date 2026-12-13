@@ -5,7 +5,7 @@ import { IconDrag, IconEdit, IconPause, IconPlay, IconShare, IconShuffle, IconTr
 import { PlaylistCover } from '../components/PlaylistCover';
 import { EmptyState } from '../components/States';
 import { TrackRow } from '../components/TrackRow';
-import { Artwork } from '../components/Artwork';
+import { TrackArt } from '../components/Artwork';
 import { library, useUserPlaylist } from '../library/store';
 import { shareLink, shareUrl } from '../library/share';
 import { player, usePlayer } from '../player/usePlayer';
@@ -122,7 +122,7 @@ export function UserPlaylistScreen() {
           {list.map((t, i) => (
             <div className="edit-row" key={`${t.id}-${i}`}>
               <IconDrag size={18} className="edit-row__grip" />
-              <Artwork art={t.artwork} size="small" className="edit-row__art" />
+              <TrackArt track={t} size="small" className="edit-row__art" />
               <span className="edit-row__text">
                 <span className="track-row__title">{t.title}</span>
                 <span className="track-row__sub">{t.artist.name}</span>

@@ -8,7 +8,7 @@ import { monthKey, summarize, useStats } from '../library/stats';
 import { library } from '../library/store';
 import { shareLink } from '../library/share';
 import { player } from '../player/usePlayer';
-import { Artwork } from '../components/Artwork';
+import { TrackArt } from '../components/Artwork';
 import { EmptyState } from '../components/States';
 import { TrackRow } from '../components/TrackRow';
 import { BackButton } from './PageHeader';
@@ -162,7 +162,7 @@ export function SummaryScreen() {
               <h2 className="section__title">Tus canciones</h2>
               {top[0] && (
                 <button className="summary__hero" onClick={() => player.playQueue(top, 0, { shuffle: false })} aria-label={`Reproducir ${top[0].title}`}>
-                  <Artwork art={top[0].artwork} size="large" />
+                  <TrackArt track={top[0]} size="large" />
                   <span>
                     <span className="summary__hero-title">{top[0].title}</span>
                     <span className="summary__hero-sub">

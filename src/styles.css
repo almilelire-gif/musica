@@ -3961,3 +3961,67 @@ kbd {
 .seg--inline button {
   border-radius: 4px;
 }
+
+/* ======================================================================
+   Portadas oficiales: las carátulas de canción son cuadradas, como un disco.
+   Si una canción no tiene portada, su miniatura de YouTube se recorta al centro.
+   ====================================================================== */
+
+.track-row__art,
+.track-row__art .artwork {
+  width: 48px;
+  height: 48px;
+}
+
+.card--track .artwork,
+.liked-card__art {
+  aspect-ratio: 1;
+}
+
+.shelf:has(.card--track) {
+  grid-auto-columns: 150px;
+}
+
+@media (min-width: 900px) {
+  .shelf:has(.card--track) {
+    grid-auto-columns: 176px;
+  }
+}
+
+.summary__hero .artwork {
+  width: 38%;
+  max-width: 160px;
+  aspect-ratio: 1;
+}
+
+/* El nº 1: la portada del disco, pegada como una pegatina sobre la miniatura del vídeo. */
+.hero-track__cover {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: 1;
+  width: 92px;
+  height: 92px;
+  border: var(--line) solid var(--ink);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  rotate: -5deg;
+}
+
+.hero-track__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (min-width: 900px) {
+  .hero-track__cover {
+    top: 4px;
+    left: 4px;
+    width: 140px;
+    height: 140px;
+  }
+}

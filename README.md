@@ -19,6 +19,8 @@ Además, las discografías (álbumes, EP y singles con sus canciones y portadas)
 
 Al tocar una canción de un disco (o de una playlist importada), Mile busca su **vídeo oficial** en YouTube (canal del artista o su canal «Topic», mismo título, duración parecida y sin directos ni versiones) y suena con el reproductor de YouTube. El vídeo encontrado se guarda en el dispositivo y en una **caché compartida** en Supabase (tabla `video_map`), así que cada canción solo se busca una vez para todos. Se vuelve a comprobar a los 30 días.
 
+**Portadas oficiales en toda la app.** Cualquier canción (del top, de la búsqueda, de una playlist importada…) busca su portada en MusicBrainz por ISRC o por título y artista, y se queda con el disco o single **oficial más antiguo** que la contiene (nunca recopilatorios, directos, remixes ni bandas sonoras). La portada sale de Cover Art Archive; si no hay, se queda la miniatura de YouTube. Se busca de una en una (MusicBrainz pide una petición por segundo), se guarda en el dispositivo (180 días; si no hay, se reintenta a los 14) y en la tabla compartida `cover_map` de Supabase. También se usa en la pantalla de bloqueo.
+
 Se eligió MusicBrainz porque las condiciones de otros catálogos no lo permiten: las de Deezer prohíben combinar sus datos con vídeo, asociarlos a otras marcas y montar apps de música a la carta; las de Spotify prohíben integrar su catálogo con contenido de otro servicio.
 
 ### Importar de Spotify
@@ -80,7 +82,7 @@ npm run build      # compilación de producción en dist/
 npm run icons      # regenera los PNG del icono a partir de public/icons/icon.svg
 ```
 
-Cada push a `main` o a `claude/nice-rubin-3h7nb9` compila, pasa las pruebas y publica en GitHub Pages (`.github/workflows/deploy.yml`). La clave se toma del secreto `YOUTUBE_API_KEY`. Si usas cuentas, ejecuta `supabase/schema.sql` en el *SQL Editor* de Supabase (crea `libraries` y `video_map`).
+Cada push a `main` o a `claude/nice-rubin-3h7nb9` compila, pasa las pruebas y publica en GitHub Pages (`.github/workflows/deploy.yml`). La clave se toma del secreto `YOUTUBE_API_KEY`. Si usas cuentas, ejecuta `supabase/schema.sql` en el *SQL Editor* de Supabase (crea `libraries`, `video_map` y `cover_map`).
 
 ## Estructura
 

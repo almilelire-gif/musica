@@ -4,7 +4,7 @@ import { player, useCurrentTrack, usePlayer } from '../player/usePlayer';
 import { useIsLiked } from '../library/store';
 import { usePop } from './usePop';
 import { likeLabel, toggleLike } from '../library/like';
-import { Artwork } from './Artwork';
+import { TrackArt } from './Artwork';
 import { IconChevronDown, IconClose, IconHeart, IconMore, IconNext, IconPause, IconPlay, IconPrev, IconRepeat, IconShuffle } from './Icons';
 import { SeekBar } from './SeekBar';
 import { SleepTimer } from './SleepTimer';
@@ -43,7 +43,6 @@ export function FullPlayer() {
 
   return (
     <div className="fullplayer" role="dialog" aria-modal="true" aria-label="Reproductor">
-      <div className="fullplayer__bg" style={{ backgroundImage: track.artwork.small ? `url("${track.artwork.small}")` : undefined }} aria-hidden="true" />
       <header className="fullplayer__head">
         <button className="icon-btn" onClick={() => ui.closePlayer()} aria-label="Cerrar reproductor">
           <IconChevronDown size={28} />
@@ -64,7 +63,7 @@ export function FullPlayer() {
       {/* La portada manda; el vídeo de YouTube (200×200, el mínimo) va en la ficha de debajo, junto al título. Ver VideoStage. */}
       {playerTab === 'now' && (
         <div className="full-cover">
-          <Artwork art={track.artwork} size="large" eager />
+          <TrackArt track={track} size="large" eager />
         </div>
       )}
       <NowCard onArtist={goArtist} />
@@ -149,7 +148,7 @@ function QueueView() {
           return (
             <li key={`${t.id}-${qi}`} className="queue__item">
               <button className="queue__play" onClick={() => player.playAt(qi)} aria-label={`Reproducir ${t.title}`}>
-                <Artwork art={t.artwork} size="small" />
+                <TrackArt track={t} size="small" />
                 <span className="queue__text">
                   <span className="queue__title">{t.title}</span>
                   <span className="queue__sub">

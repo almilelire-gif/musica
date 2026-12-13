@@ -15,7 +15,7 @@ export function compact(s: string): string {
 }
 
 /** Quita "VEVO", " - Topic", "Official"… del nombre de un canal. */
-function channelBase(name: string): string {
+export function channelBase(name: string): string {
   return name
     .replace(/\s*-\s*(Topic|Tema)$/i, '')
     .replace(/VEVO$/i, '')

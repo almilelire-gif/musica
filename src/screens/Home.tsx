@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { GENRES, REGIONS, youtube } from '../api/youtube';
 import { diversify, without } from '../api/dedupe';
@@ -17,6 +18,7 @@ import { useReleases, useTaste } from '../api/useDiscover';
 import { monthKey, useStats } from '../library/stats';
 import { monthName } from './Discover';
 import { useRegion } from '../settings';
+import { useCover } from '../catalog/covers';
 
 const regionLabel = (id: string) => REGIONS.find((r) => r.id === id)?.label ?? id;
 
@@ -54,6 +56,19 @@ function TopBar() {
   );
 }
 
+/** La portada oficial del nº 1, pegada sobre la miniatura del vídeo (si se conoce y carga). */
+function HeroCover({ track }: { track: Track }) {
+  const cover = useCover(track);
+  const [failed, setFailed] = useState('');
+  const src = cover?.medium;
+  if (!src || failed === src) return null;
+  return (
+    <span className="hero-track__cover" aria-hidden="true">
+      <img src={src} alt="" decoding="async" referrerPolicy="no-referrer" draggable={false} onError={() => setFailed(src)} />
+    </span>
+  );
+}
+
 /**
  * El top del país: el nº 1 en grande y del 2 al 6 con su número.
  * La lista se reproduce en orden desde la canción que toques.
@@ -82,6 +97,7 @@ function ChartTop({ region }: { region: string }) {
             <span className="hero-track__frame">
               <Artwork art={list[0].artwork} size="large" eager className="hero-track__art" />
             </span>
+            <HeroCover track={list[0]} />
             <span className="hero-track__sticker" aria-hidden="true">
               Nº1
             </span>

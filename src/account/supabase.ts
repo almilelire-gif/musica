@@ -232,3 +232,27 @@ export async function saveVideoMap(keys: string[], videoId: string): Promise<voi
     body: JSON.stringify(keys.map((key) => ({ key, video_id: videoId, updated_at: now }))),
   });
 }
+
+/** Portada oficial de una canción (disco de MusicBrainz), compartida entre usuarios. '' = no tiene. */
+export interface CoverMapRow {
+  key: string;
+  release_group: string;
+  updated_at: string;
+}
+
+export async function fetchCoverMap(keys: string[]): Promise<CoverMapRow[]> {
+  if (!accountsEnabled || !keys.length) return [];
+  const list = keys.map((k) => `"${k.replace(/["\\]/g, '')}"`).join(',');
+  return call<CoverMapRow[]>(`/rest/v1/cover_map?select=key,release_group,updated_at&key=in.(${encodeURIComponent(list)})`);
+}
+
+export async function saveCoverMap(keys: string[], releaseGroup: string): Promise<void> {
+  if (!accountsEnabled || !session || !keys.length) return;
+  const now = new Date().toISOString();
+  await call('/rest/v1/cover_map?on_conflict=key', {
+    method: 'POST',
+    auth: true,
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(keys.map((key) => ({ key, release_group: releaseGroup, updated_at: now }))),
+  });
+}

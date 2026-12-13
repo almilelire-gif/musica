@@ -101,7 +101,7 @@ const check = (name, ok, extra = '') => {
 };
 
 // Supabase simulado: Auth (enlace por correo) y la tabla de bibliotecas (una fila).
-const sb = { otp: [], row: null, pushes: 0, videos: { 't:artista9|cancion9': 'vid9' } };
+const sb = { otp: [], row: null, pushes: 0, videos: { 't:artista9|cancion9': 'vid9' }, covers: {} };
 const SB_USER = { id: 'u1', email: 'yo@mile.app' };
 function supabase(req) {
   const u = new URL(req.url());
@@ -136,6 +136,14 @@ function supabase(req) {
       const keys = (/in\.\((.*)\)/.exec(u.searchParams.get('key') || '') || [, ''])[1].split(',').map((k) => k.replace(/^"|"$/g, ''));
       return json(200, keys.filter((k) => sb.videos[k]).map((k) => ({ key: k, video_id: sb.videos[k], updated_at: new Date().toISOString() })));
     }
+    case 'GET /rest/v1/cover_map': {
+      const keys = (/in\.\((.*)\)/.exec(u.searchParams.get('key') || '') || [, ''])[1].split(',').map((k) => k.replace(/^"|"$/g, ''));
+      return json(200, keys.filter((k) => k in sb.covers).map((k) => ({ key: k, release_group: sb.covers[k], updated_at: new Date().toISOString() })));
+    }
+    case 'POST /rest/v1/cover_map':
+      if (!/^Bearer AT/.test(req.headers()['authorization'] || '')) return json(401, { msg: 'auth' });
+      for (const r of body) sb.covers[r.key] = r.release_group;
+      return json(201);
     case 'POST /rest/v1/video_map':
       if (!/^Bearer AT/.test(req.headers()['authorization'] || '')) return json(401, { msg: 'auth' });
       for (const r of body) sb.videos[r.key] = r.video_id;
@@ -167,6 +175,17 @@ function musicbrainz(url) {
     { id: 'rg-comp', title: 'Grandes éxitos', 'primary-type': 'Album', 'secondary-types': ['Compilation'], 'first-release-date': '2026-05-01', 'artist-credit': [{ name: 'Artista 1' }] },
   ] };
   if (p === '/release-group') return { 'release-groups': [] };
+  if (p === '/recording') {
+    // «Canción N» de «Artista N»: un sencillo oficial y una recopilación más antigua (que no vale).
+    const t = /recording:"Canción (\d+)"/.exec(q.query || '');
+    const a = /artist:"Artista (\d+)"/.exec(q.query || '');
+    if (!t || !a || t[1] !== a[1]) return { recordings: [] };
+    const n = t[1];
+    return { recordings: [{ id: `rec-c${n}`, score: 100, title: `Canción ${n}`, 'artist-credit': [{ name: `Artista ${n}` }], releases: [
+      { status: 'Official', date: '2020-01-01', 'release-group': { id: `rg-comp${n}`, 'primary-type': 'Album', 'secondary-types': ['Compilation'] } },
+      { status: 'Official', date: '2026-01-01', 'release-group': { id: `rg-c${n}`, 'primary-type': 'Single' } },
+    ] }] };
+  }
   if (p === '/release') {
     const tr = (n, title, credit, isrc) => ({ id: `t${n}`, title, length: 190000, 'artist-credit': [{ name: credit }], recording: { id: `rec${n}`, isrcs: isrc ? [isrc] : [] } });
     return { releases: [{ id: 'r1', status: 'Official', title: 'Disco Uno', date: '2026-03-01', 'artist-credit': [{ name: 'Artista 1' }], 'release-group': { id: 'rg-album', 'primary-type': 'Album', 'first-release-date': '2026-03-01' },
@@ -288,6 +307,14 @@ const box = (page, sel) => page.locator(sel).boundingBox();
   });
   check('Sonando: ningún aviso tapa el vídeo', !toastOverFull);
   check('Sonando: portada protagonista y vídeo 200×200 en la ficha de debajo', aligned && below && coverOk && fits, `portada ${Math.round(slot.width)} / vídeo ${Math.round(st2.x)},${Math.round(st2.y)} ${Math.round(st2.width)}×${Math.round(st2.height)}`);
+  const coverSrc = await page.waitForFunction(() => {
+    const n = (/Canción (\d+)/.exec(document.querySelector('.now__title')?.textContent || '') || [])[1];
+    const src = document.querySelector('.full-cover img')?.src || '';
+    return n && src.includes(`coverartarchive.org/release-group/rg-c${n}/`) && src;
+  }, null, { timeout: 9000 }).then((h) => h.jsonValue(), () => page.locator('.full-cover img').getAttribute('src'));
+  check('Portada oficial del catálogo (no la recopilación) en vez de la miniatura', /release-group\/rg-c\d+\//.test(coverSrc || ''), coverSrc);
+  const msArt = await page.evaluate(() => (navigator.mediaSession.metadata?.artwork || []).map((a) => a.src).join(' '));
+  check('Media Session usa la portada oficial', /rg-c\d+\//.test(msArt), msArt.slice(0, 120));
   await page.screenshot({ path: `${OUT}/03-full.png` });
   await page.locator('.seg button:has-text("Cola")').click();
   await page.waitForTimeout(200);

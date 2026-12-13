@@ -1,5 +1,5 @@
 import type { Track } from '../api/types';
-import { Artwork } from './Artwork';
+import { TrackArt } from './Artwork';
 import { IconMusic } from './Icons';
 
 /** Portada de una playlist propia: mosaico con las 4 primeras canciones. */
@@ -15,14 +15,14 @@ export function PlaylistCover({ tracks, className = '' }: { tracks: Track[]; cla
   if (firsts.length < 4) {
     return (
       <span className={`pl-cover ${className}`} aria-hidden="true">
-        <Artwork art={firsts[0].artwork} size="medium" />
+        <TrackArt track={firsts[0]} size="medium" />
       </span>
     );
   }
   return (
     <span className={`pl-cover pl-cover--grid ${className}`} aria-hidden="true">
       {firsts.map((t) => (
-        <Artwork key={t.id} art={t.artwork} size="small" />
+        <TrackArt key={t.id} track={t} size="small" />
       ))}
     </span>
   );

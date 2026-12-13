@@ -49,3 +49,25 @@ create policy "añadir vídeos" on public.video_map
   for insert to authenticated with check (true);
 create policy "actualizar vídeos" on public.video_map
   for update to authenticated using (true) with check (true);
+
+-- Portadas oficiales: canción → disco de MusicBrainz (su portada está en Cover Art Archive).
+-- La misma idea que video_map: lo que encuentra un usuario les sirve a todos y no se vuelve
+-- a preguntar a MusicBrainz. release_group vacío = esa canción no tiene disco reconocible.
+create table if not exists public.cover_map (
+  key text primary key check (char_length(key) between 3 and 300),
+  release_group text not null check (release_group = '' or release_group ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.cover_map enable row level security;
+
+drop policy if exists "leer portadas" on public.cover_map;
+drop policy if exists "añadir portadas" on public.cover_map;
+drop policy if exists "actualizar portadas" on public.cover_map;
+
+create policy "leer portadas" on public.cover_map
+  for select using (true);
+create policy "añadir portadas" on public.cover_map
+  for insert to authenticated with check (true);
+create policy "actualizar portadas" on public.cover_map
+  for update to authenticated using (true) with check (true);

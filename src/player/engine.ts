@@ -1,7 +1,7 @@
 // Motor de reproducción: cola, aleatorio, repetir, Media Session y persistencia.
 // No sabe nada de YouTube: controla un `MediaBackend` (ver player/youtube.ts).
 
-import { playableId, type Track } from '../api/types';
+import { playableId, type Artwork, type Track } from '../api/types';
 
 export type RepeatMode = 'off' | 'all' | 'one';
 export type Status = 'idle' | 'loading' | 'playing' | 'paused';
@@ -494,13 +494,35 @@ export class PlayerEngine {
 
   // ---------------- Media Session ----------------
 
+  /** Portada oficial (cuadrada) de una canción, si se conoce: para la pantalla de bloqueo. */
+  private coverFor: (t: Track) => Artwork | undefined = () => undefined;
+
+  setCoverProvider(fn: (t: Track) => Artwork | undefined) {
+    this.coverFor = fn;
+  }
+
+  /** Vuelve a poner los datos de la canción en la pantalla de bloqueo (p. ej. al llegar su portada). */
+  refreshMetadata() {
+    const cur = this.queue[this.index];
+    if (cur) this.updateMetadata(cur);
+  }
+
   private updateMetadata(track: Track) {
     if (typeof navigator === 'undefined' || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+    const cover = this.coverFor(track);
     const art = track.artwork;
-    const artwork = [
-      art.medium && { src: art.medium, sizes: '320x180', type: 'image/jpeg' },
-      art.large && art.large !== art.medium && { src: art.large, sizes: '1280x720', type: 'image/jpeg' },
-    ].filter(Boolean) as MediaImage[];
+    const artwork = (
+      cover
+        ? [
+            cover.medium && { src: cover.medium, sizes: '500x500', type: 'image/jpeg' },
+            cover.large && { src: cover.large, sizes: '1200x1200', type: 'image/jpeg' },
+            art.large && { src: art.large, sizes: '1280x720', type: 'image/jpeg' },
+          ]
+        : [
+            art.medium && { src: art.medium, sizes: '320x180', type: 'image/jpeg' },
+            art.large && art.large !== art.medium && { src: art.large, sizes: '1280x720', type: 'image/jpeg' },
+          ]
+    ).filter(Boolean) as MediaImage[];
     try {
       navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist.name, album: 'Mile', artwork });
     } catch {

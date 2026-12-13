@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Track } from '../api/types';
 import { pickVideo } from '../api/youtube';
-import { overlap, pickRelease, rankCandidates, toAlbum, toRelease, type Release } from './musicbrainz';
+import { bestReleaseGroup, overlap, pickRelease, rankCandidates, toAlbum, toRelease, type Release } from './musicbrainz';
 import { cachedVideo, keysFor } from './resolve';
+import { cachedCover } from './covers';
 import { csvRow, parseFile, parseText } from '../import/spotify';
 
 const video = (o: Partial<Track> & { id: string; title: string; channel: string }): Track => ({
@@ -122,5 +123,44 @@ describe('importar de Spotify', () => {
   it('lee una lista pegada «Artista - Canción»', () => {
     const [pl] = parseText('1. Quevedo - Columbia\nBad Bunny – DtMF\nlínea sin guion\nQuevedo - Columbia', 'Mía');
     expect(pl.tracks.map((t) => `${t.artist.name}|${t.title}`)).toEqual(['Quevedo|Columbia', 'Bad Bunny|DtMF']);
+  });
+});
+
+describe('portada oficial: elegir el disco de una canción', () => {
+  const rel = (id: string, type: string, date: string, secondary: string[] = [], status = 'Official') => ({ status, date, 'release-group': { id, 'primary-type': type, 'secondary-types': secondary } });
+  const rec = (title: string, artist: string, releases: object[], score = 100) => ({ score, title, 'artist-credit': [{ name: artist }], releases });
+
+  it('se queda con el álbum original más antiguo, no con sesiones de DJ ni directos', () => {
+    const found = [
+      rec('DtMF', 'Bad Bunny', [rel('dj', 'Album', '2025-12-05', ['DJ-mix'])]),
+      rec('DtMF', 'Bad Bunny', [rel('dtmf', 'Album', '2025-02-06'), rel('dtmf', 'Album', '2025-01-05')]),
+      rec('DtMF', 'Bad Bunny', [rel('live', 'Broadcast', '2025-03-01', ['Live'])]),
+    ];
+    expect(bestReleaseGroup(found, 'DtMF', 'Bad Bunny')).toBe('dtmf');
+  });
+
+  it('solo en recopilatorios: sin portada (mejor la miniatura que la de otro disco)', () => {
+    const found = [rec('Si antes te hubiera conocido', 'KAROL G', [rel('comp', 'Album', '2025-05-23', ['Compilation'])])];
+    expect(bestReleaseGroup(found, 'Si Antes Te Hubiera Conocido', 'KarolGVEVO')).toBeNull();
+  });
+
+  it('el título y el artista tienen que coincidir', () => {
+    const found = [rec('Columbia Remix', 'Quevedo', [rel('x', 'Single', '2023-01-01')]), rec('Columbia', 'Otro', [rel('y', 'Single', '2023-01-01')])];
+    expect(bestReleaseGroup(found, 'Columbia', 'Quevedo')).toBeNull();
+  });
+
+  it('ignora paréntesis y artistas invitados al comparar', () => {
+    const found = [rec('La Plena (W Sound 05)', 'W Sound, Beéle & Ovy on the Drums', [rel('plena', 'Single', '2025-01-01')])];
+    expect(bestReleaseGroup(found, 'LA PLENA', 'W Sound')).toBe('plena');
+  });
+
+  it('por ISRC no hace falta comparar títulos', () => {
+    const found = [rec('Otra forma de escribirlo', 'Alguien', [rel('isrc-rg', 'Album', '2024-01-01')])];
+    expect(bestReleaseGroup(found, 'Canción', 'Artista', true)).toBe('isrc-rg');
+  });
+
+  it('las canciones de un disco del catálogo ya traen su portada', () => {
+    const t = { id: 'mb:1', title: 'X', artist: { id: '', name: 'Y' }, artwork: {}, duration: 0, source: 'catalog' as const, album: { id: 'rg-1', title: 'Disco' } };
+    expect(cachedCover(t)?.medium).toBe('https://coverartarchive.org/release-group/rg-1/front-500');
   });
 });

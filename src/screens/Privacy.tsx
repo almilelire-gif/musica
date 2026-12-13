@@ -64,7 +64,7 @@ export function PrivacyScreen() {
 
       <h2>Otros servicios</h2>
       <p>
-        Las discografías vienen de{' '}
+        Las discografías y las portadas oficiales vienen de{' '}
         <a href="https://musicbrainz.org" target="_blank" rel="noreferrer">
           MusicBrainz
         </a>{' '}
@@ -72,7 +72,9 @@ export function PrivacyScreen() {
         <a href="https://coverartarchive.org" target="_blank" rel="noreferrer">
           Cover Art Archive
         </a>
-        : tu navegador se conecta con ellos (reciben tu dirección IP) pero no se les manda nada tuyo. Si importas desde Spotify conectando tu
+        : tu navegador se conecta con ellos (reciben tu dirección IP) y, para encontrar la portada de una canción, se les manda su título, su
+        artista y su ISRC, nunca quién eres. La portada encontrada se guarda en tu dispositivo y, si hay cuentas, en una lista compartida de
+        canción → portada que no dice quién la escuchó. Si importas desde Spotify conectando tu
         cuenta, Spotify aplica su{' '}
         <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noreferrer">
           política de privacidad
