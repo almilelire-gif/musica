@@ -1,7 +1,7 @@
 // Motor de reproducción: cola, aleatorio, repetir, Media Session y persistencia.
 // No sabe nada de YouTube: controla un `MediaBackend` (ver player/youtube.ts).
 
-import { playableId, type Artwork, type Track } from '../api/types';
+import { directAudioUrl, playableId, type Artwork, type Track } from '../api/types';
 
 export type RepeatMode = 'off' | 'all' | 'one';
 export type Status = 'idle' | 'loading' | 'playing' | 'paused';
@@ -12,6 +12,7 @@ export interface PlayerState {
   status: Status;
   shuffle: boolean;
   repeat: RepeatMode;
+  backend: BackendKind;
   /** Mensaje breve para el usuario (errores, avisos). */
   notice?: { id: number; text: string };
   /** Temporizador de apagado: a una hora (ms) o al terminar la canción. */
@@ -46,15 +47,23 @@ export type Resolver = (track: Track) => Promise<{ videoId: string; patch?: Part
 /** Error del buscador de vídeos que hay que enseñar tal cual (p. ej. cupo agotado). */
 export class ResolveError extends Error {}
 
+export type BackendKind = 'youtube' | 'html';
+
+export function backendKindForTrack(track: Track, htmlAvailable = true): BackendKind {
+  return directAudioUrl(track) && htmlAvailable ? 'html' : 'youtube';
+}
+
 export interface MediaBackend {
-  /** Carga un vídeo. Con autoplay=false solo lo deja preparado (miniatura visible). */
-  load(id: string, autoplay: boolean, start: number): void;
+  /** Carga una fuente. Con autoplay=false solo la deja preparada. */
+  load(source: string, autoplay: boolean, start: number): void;
   play(): void;
   pause(): void;
   seek(seconds: number): void;
+  setVolume?(volume: number): void;
   currentTime(): number;
   duration(): number;
   bind(events: BackendEvents): void;
+  destroy?(): void;
 }
 
 const STORAGE_KEY = 'musica.player.v2';
@@ -88,6 +97,9 @@ export class PlayerEngine {
   private lastStartedId: string | null = null;
   private lastPersist = 0;
   private pendingPosition = 0;
+  private activeBackendKind: BackendKind = 'youtube';
+  private switchingBackend = false;
+  private readonly youtubeBackend: MediaBackend;
   private resolver: Resolver | null = null;
   private resolveToken = 0;
   /** Buscando el vídeo de una canción del catálogo: la pausa del vídeo anterior no cuenta. */
@@ -104,34 +116,22 @@ export class PlayerEngine {
   constructor(
     private backend: MediaBackend,
     private storage: Storage | null = typeof localStorage !== 'undefined' ? localStorage : null,
+    private htmlBackend: MediaBackend | null = null,
   ) {
+    this.youtubeBackend = backend;
     this.restore();
     this.snapshot = this.buildSnapshot();
 
-    backend.bind({
-      playing: () => this.onPlaying(),
-      paused: () => this.onPaused(),
-      buffering: () => {
-        if (this.wantPlay) this.setStatus('loading');
-      },
-      ended: () => this.onEnded(),
-      error: (kind) => this.onError(kind),
-      time: () => this.onTime(),
-      blocked: () => {
-        if (this.status === 'playing') return;
-        this.wantPlay = false;
-        this.setStatus('paused');
-        this.notify('Toca el vídeo para empezar a reproducir');
-      },
-    });
+    this.bindBackend('youtube', backend);
+    if (htmlBackend) this.bindBackend('html', htmlBackend);
 
     const cur = this.current;
-    const vid = cur && playableId(cur);
-    if (cur && vid) {
+    if (cur) {
       this.loadedId = cur.id;
       this.updateMetadata(cur);
       this.registerMediaSession();
-      backend.load(vid, false, this.pendingPosition);
+      this.startBackend(cur, false, this.pendingPosition);
+      this.snapshot = this.buildSnapshot();
     }
 
     if (typeof window !== 'undefined') {
@@ -184,6 +184,10 @@ export class PlayerEngine {
 
   get current(): Track | undefined {
     return this.queue[this.index];
+  }
+
+  get activeBackend(): BackendKind {
+    return this.activeBackendKind;
   }
 
   // ---------------- Acciones ----------------
@@ -399,6 +403,13 @@ export class PlayerEngine {
   private startBackend(track: Track, autoplay: boolean, start: number) {
     const token = ++this.resolveToken;
     this.resolving = false;
+    const audioUrl = directAudioUrl(track);
+    if (audioUrl && this.htmlBackend) {
+      this.switchBackend(track);
+      this.backend.load(audioUrl, autoplay, start);
+      return;
+    }
+    this.switchBackend(track);
     const vid = playableId(track);
     if (vid) {
       this.backend.load(vid, autoplay, start);
@@ -622,8 +633,7 @@ export class PlayerEngine {
       status: this.status,
       shuffle: this.shuffle,
       repeat: this.repeat,
-      notice: this.notice,
-      sleep: this.sleep,
+      backend: this.activeBackendKind,
     };
   }
 
@@ -691,5 +701,53 @@ export class PlayerEngine {
     } catch {
       /* datos corruptos: empezar de cero */
     }
+  }
+
+  setVolume(volume: number) {
+    this.backend.setVolume?.(volume);
+  }
+
+  // ---------------- Selección de backend ----------------
+
+  private bindBackend(kind: BackendKind, backend: MediaBackend) {
+    backend.bind({
+      playing: () => {
+        if (!this.switchingBackend && this.activeBackendKind === kind) this.onPlaying();
+      },
+      paused: () => {
+        if (!this.switchingBackend && this.activeBackendKind === kind) this.onPaused();
+      },
+      buffering: () => {
+        if (!this.switchingBackend && this.activeBackendKind === kind && this.wantPlay) this.setStatus('loading');
+      },
+      ended: () => {
+        if (!this.switchingBackend && this.activeBackendKind === kind) this.onEnded();
+      },
+      error: (errorKind) => {
+        if (!this.switchingBackend && this.activeBackendKind === kind) this.onError(errorKind);
+      },
+      time: () => {
+        if (!this.switchingBackend && this.activeBackendKind === kind) this.onTime();
+      },
+      blocked: () => {
+        if (this.switchingBackend || this.activeBackendKind !== kind) return;
+        if (this.status === 'playing') return;
+        this.wantPlay = false;
+        this.setStatus('paused');
+        this.notify('Toca el reproductor para empezar a reproducir');
+      },
+    });
+  }
+
+  private switchBackend(track: Track) {
+    const desired = backendKindForTrack(track, !!this.htmlBackend);
+    if (this.activeBackendKind === desired) return;
+
+    this.switchingBackend = true;
+    this.backend.pause();
+    if (this.htmlBackend) this.htmlBackend.pause();
+    this.backend = desired === 'html' && this.htmlBackend ? this.htmlBackend : this.youtubeBackend;
+    this.activeBackendKind = desired;
+    this.switchingBackend = false;
   }
 }

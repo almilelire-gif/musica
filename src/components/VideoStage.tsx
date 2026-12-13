@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { backend, player, useCurrentTrack, usePlayer } from '../player/usePlayer';
 import { ui, useUi } from './ui';
+import { directAudioUrl } from '../api/types';
 
 /**
  * Coloca el reproductor de YouTube (que vive fuera de React, para no recargarse nunca):
@@ -12,7 +13,8 @@ export function VideoStage() {
   const { status } = usePlayer();
   const { playerOpen, dockCollapsed } = useUi();
 
-  const mode = !track ? 'hidden' : playerOpen ? 'full' : dockCollapsed ? 'hidden' : 'dock';
+  const isDirect = !!track && !!directAudioUrl(track);
+  const mode = !track || isDirect ? 'hidden' : playerOpen ? 'full' : dockCollapsed ? 'hidden' : 'dock';
 
   useEffect(() => {
     backend.setMode(mode);
@@ -22,7 +24,7 @@ export function VideoStage() {
   // Solo reacciona al cambio de modo: empezar a reproducir con el vídeo recogido lo vuelve a mostrar (abajo).
   useEffect(() => {
     const s = player.getState().status;
-    if (mode === 'hidden' && player.current && (s === 'playing' || s === 'loading')) player.pause();
+    if (mode === 'hidden' && player.current && !directAudioUrl(player.current) && (s === 'playing' || s === 'loading')) player.pause();
   }, [mode]);
 
   // Al reproducir con el vídeo recogido, se vuelve a mostrar.

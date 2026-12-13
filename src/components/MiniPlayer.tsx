@@ -7,6 +7,7 @@ import { PlayLoader } from './Mascot';
 import { IconChevronDown, IconHeart, IconNext, IconPause, IconPlay } from './Icons';
 import { ProgressLine } from './SeekBar';
 import { ui, useUi } from './ui';
+import { directAudioUrl } from '../api/types';
 
 /**
  * Mini-reproductor: una barra con la miniatura de la canción y los controles.
@@ -21,7 +22,7 @@ export function MiniPlayer() {
   const pop = usePop(liked, track?.id);
   if (!track) return null;
   const playing = status === 'playing' || status === 'loading';
-  const withVideo = !dockCollapsed;
+  const withVideo = !dockCollapsed && !directAudioUrl(track);
 
   const like = (
     <button className={`icon-btn like-btn ${liked ? 'is-active' : ''} ${pop}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>

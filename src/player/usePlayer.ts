@@ -3,11 +3,16 @@ import { library } from '../library/store';
 import { trackListening } from '../library/stats';
 import { PlayerEngine, type PlayerState, type Progress } from './engine';
 import { YouTubeBackend } from './youtube';
+import { HtmlAudioBackend } from './html';
 import { resolveVideo } from '../catalog/resolve';
 import { cachedCover, requestCover, subscribeCovers } from '../catalog/covers';
 
-export const backend = new YouTubeBackend();
-export const player = new PlayerEngine(backend);
+export const youtubeBackend = new YouTubeBackend();
+export const htmlBackend = new HtmlAudioBackend();
+/** Conservado para compatibilidad con componentes y consumidores existentes. */
+export const backend = youtubeBackend;
+export const player = new PlayerEngine(youtubeBackend, undefined, htmlBackend);
+
 // Las canciones del catálogo (discos, playlists importadas) buscan su vídeo al sonar.
 player.setResolver(resolveVideo);
 

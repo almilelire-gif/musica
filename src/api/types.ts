@@ -22,6 +22,8 @@ export interface Track {
   duration: number;
   /** Enlace al vídeo en YouTube. */
   permalink?: string;
+  /** URL directa de audio (archivo o stream compatible) que tiene prioridad sobre YouTube. */
+  audioUrl?: string;
   /** Nombre del canal que subió el vídeo (para saber si es oficial). */
   channel?: string;
   /** Reproducciones en YouTube. */
@@ -47,6 +49,12 @@ export function playableId(t: Track): string | undefined {
 }
 
 export const isCatalog = (t: Track) => t.source === 'catalog';
+
+/** URL de audio directo de una pista, si está disponible. */
+export function directAudioUrl(t: Track): string | undefined {
+  const url = t.audioUrl?.trim();
+  return url ? url : undefined;
+}
 
 export interface Playlist {
   id: string;

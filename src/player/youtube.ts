@@ -43,6 +43,7 @@ interface YTPlayer {
   getCurrentTime(): number;
   getDuration(): number;
   getPlayerState(): number;
+  setVolume?(volume: number): void;
   destroy?(): void;
 }
 
@@ -79,6 +80,7 @@ export class YouTubeBackend implements MediaBackend {
   private pendingLoad: { id: string; autoplay: boolean; start: number } | null = null;
   private wantPlay = false;
   private mode: StageMode = 'dock';
+  private destroyed = false;
   private pollTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(private container: HTMLElement = document.body) {
@@ -104,7 +106,7 @@ export class YouTubeBackend implements MediaBackend {
 
   private async initPlayer() {
     await loadYouTubeApi();
-    if (!window.YT?.Player) return;
+    if (this.destroyed || !window.YT?.Player) return;
     this.player = new window.YT.Player(this.host, {
       width: MIN_STAGE_SIZE,
       height: MIN_STAGE_SIZE,
@@ -228,6 +230,24 @@ export class YouTubeBackend implements MediaBackend {
     if (!this.ready || !this.player || typeof this.player.getDuration !== 'function') return 0;
     const d = this.player.getDuration();
     return Number.isFinite(d) && d > 0 ? d : 0;
+  }
+
+  setVolume(volume: number) {
+    if (!Number.isFinite(volume) || !this.ready || !this.player) return;
+    this.player.setVolume?.(Math.max(0, Math.min(1, volume)) * 100);
+  }
+
+  destroy() {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.wantPlay = false;
+    if (this.pollTimer) clearInterval(this.pollTimer);
+    this.pollTimer = null;
+    this.pendingLoad = null;
+    this.player?.destroy?.();
+    this.player = null;
+    this.ready = false;
+    this.stage.remove();
   }
 
   bind(events: BackendEvents) {
