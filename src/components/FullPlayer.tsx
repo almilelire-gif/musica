@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { player, useCurrentTrack, usePlayer } from '../player/usePlayer';
 import { useIsLiked } from '../library/store';
+import { usePop } from './usePop';
 import { likeLabel, toggleLike } from '../library/like';
 import { Artwork } from './Artwork';
 import { IconChevronDown, IconClose, IconHeart, IconMore, IconNext, IconPause, IconPlay, IconPrev, IconRepeat, IconShuffle } from './Icons';
@@ -77,6 +78,7 @@ export function FullPlayer() {
 function NowCard({ onArtist }: { onArtist: () => void }) {
   const track = useCurrentTrack()!;
   const liked = useIsLiked(track.id);
+  const pop = usePop(liked, track.id);
   return (
     <div className="now-card">
       <div className="now-card__video" aria-hidden="true" />
@@ -86,7 +88,7 @@ function NowCard({ onArtist }: { onArtist: () => void }) {
           {track.artist.name}
         </button>
         <div className="now-card__actions">
-          <button className={`icon-btn like-btn ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
+          <button className={`icon-btn like-btn ${liked ? 'is-active' : ''} ${pop}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
             <IconHeart size={24} filled={liked} />
           </button>
           <SleepTimer />

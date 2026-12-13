@@ -1,29 +1,36 @@
 :root {
-  /* Identidad: negro y grises neutros; el naranja del logotipo solo para lo importante
-     (reproducir, acciones principales, «me gusta» y la marca). */
-  --bg: #0b0b0c;
-  --surface: #151517;
-  --surface-2: #1e1e21;
-  --surface-3: #29292d;
-  --text: #f5f5f6;
-  --text-2: #a9a9ae;
-  --text-3: #77777d;
-  --accent: #ff6a3d;
-  --accent-strong: #ff8a5c;
-  --accent-ink: #1a0a05;
-  --like: #ff6a3d;
-  --danger: #ff5a6e;
-  --radius: 10px;
-  --radius-lg: 16px;
+  /* Identidad «Cartel»: carbón de fondo, papel para lo que manda (reproductor, nº 1),
+     naranja Mile como tinta de acento y lila como segunda tinta. Esquinas casi rectas,
+     bordes gruesos y sombras duras, como un cartel pegado en la calle. */
+  --bg: #18161b;
+  --surface: #221f26;
+  --surface-2: #2b2830;
+  --surface-3: #3a3640;
+  --text: #f1ebdf;
+  --text-2: #b4adb8;
+  --text-3: #8f8895;
+  --accent: #ff5a1f;
+  --accent-strong: #ff7a45;
+  --accent-ink: #0f0e11;
+  /* Naranja oscurecido para texto y estados sobre papel (contraste suficiente). */
+  --accent-deep: #b83a0b;
+  --like: #ff5a1f;
+  --danger: #ff6b7d;
+  --paper: #f1ebdf;
+  --ink: #0f0e11;
+  --lila: #b9a4ff;
+  --radius: 6px;
+  --radius-lg: 10px;
+  --line: 2px;
   --mini-h: 68px;
   --tab-h: 70px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
-  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  /* Titulares: letra estrecha de cartel. */
-  --display: 'Big Shoulders Display', 'Arial Narrow', var(--font);
+  --font: 'Bricolage Grotesque Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  /* Titulares: Anton, letra de cartel (un solo peso: nunca en negrita sintética). */
+  --display: 'Anton', Impact, 'Arial Narrow', sans-serif;
   color-scheme: dark;
 }
 
@@ -34,6 +41,7 @@
 }
 
 html {
+  font-synthesis: none;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -1399,8 +1407,8 @@ img {
 :root {
   /* 200 px: el tamaño mínimo que YouTube permite para su reproductor. */
   --yt-min: 200px;
-  /* Tarjeta del mini-reproductor con vídeo: 8 px de relleno + 1 px de borde por cada lado. */
-  --mini-card-h: calc(var(--yt-min) + 18px);
+  /* Tarjeta del mini-reproductor con vídeo: 8 px de relleno + 2 px de borde por cada lado. */
+  --mini-card-h: calc(var(--yt-min) + 20px);
   /* Columna de "Sonando" (centrada) y su portada, que se encoge para que todo quepa. */
   --now-w: min(480px, calc(100vw - 40px - var(--safe-left) - var(--safe-right)));
   --cover: max(150px, min(var(--now-w), 400px, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 440px)));
@@ -1435,8 +1443,8 @@ img {
 
 /* Mini-reproductor: el vídeo ocupa el sitio de la carátula, a la izquierda de la tarjeta. */
 .yt-stage--dock {
-  left: calc(var(--safe-left) + 12px + 9px);
-  bottom: calc(var(--safe-bottom) + var(--tab-h) + 8px + 9px);
+  left: calc(var(--safe-left) + 12px + 10px);
+  bottom: calc(var(--safe-bottom) + var(--tab-h) + 8px + 10px);
   width: var(--yt-min);
   height: var(--yt-min);
 }
@@ -1627,8 +1635,8 @@ body.fp-queue .now-card {
   }
   .yt-stage--dock {
     left: auto;
-    right: calc(16px + 460px - 9px - var(--yt-min));
-    bottom: calc(12px + 9px);
+    right: calc(16px + 460px - 10px - var(--yt-min));
+    bottom: calc(12px + 10px);
   }
   body.has-dock-video .main {
     padding-bottom: calc(var(--mini-card-h) + 48px);
@@ -3047,4 +3055,949 @@ body.fp-queue .toast-region {
   .mascot-loader__shadow {
     animation: none !important;
   }
+}
+
+/* ======================================================================
+   Dirección «Cartel»
+   Carbón de fondo, papel para lo que manda (nº 1, reproductor), tintas
+   planas (naranja Mile, lila), titulares en Anton, bordes de 2 px,
+   esquinas casi rectas y sombras duras desplazadas, como un cartel.
+   ====================================================================== */
+
+:root {
+  /* Texto secundario y estados sobre papel. */
+  --ink-2: #5a5560;
+  --heart-on-paper: #d4410c;
+}
+
+/* ---------- Titulares: Anton tiene un solo peso ---------- */
+.page__title,
+.section__title,
+.hero__title,
+.now__title,
+.wordmark,
+.genre-tile,
+.liked-tile__title,
+.hero-track__title,
+.hero-track__sticker,
+.track-row__rank,
+.mix-card__name,
+.mini--video .mini__title,
+.stat__value,
+.summary__hero-title,
+.top-artists a::before,
+.top-artists .is-first .top-artists__name,
+.sheet__title--big,
+.hero__title-input,
+.brand .wordmark {
+  font-family: var(--display);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+.page__title {
+  font-size: 46px;
+  line-height: 0.92;
+  text-transform: uppercase;
+  margin: 10px 0 18px;
+}
+
+.section__title {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.hero__title {
+  font-size: 36px;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.link-btn {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---------- Barra superior ---------- */
+.wordmark {
+  gap: 10px;
+  font-size: 36px;
+  text-transform: uppercase;
+}
+
+/* La mascota, en una pegatina naranja algo torcida. */
+.wordmark__logo {
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--ink);
+  rotate: -8deg;
+}
+
+.region-select select {
+  height: 38px;
+  border: var(--line) solid var(--text);
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23f1ebdf' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+  font-weight: 700;
+}
+
+.region-select option {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ---------- La mascota te habla ---------- */
+.mascot-tip {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+
+.mascot-tip__face {
+  color: var(--accent);
+}
+
+.mascot-tip__bubble {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 3px;
+  background: var(--lila);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  max-width: 36ch;
+}
+
+.mascot-tip__bubble a {
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- El nº 1: un cartel de papel ---------- */
+.hero-track {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: calc(100% - 6px);
+  height: auto;
+  aspect-ratio: auto;
+  padding: 12px 12px 16px;
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  overflow: visible;
+  isolation: auto;
+  box-shadow: 6px 6px 0 var(--accent);
+}
+
+.hero-track::after {
+  display: none;
+}
+
+.hero-track__frame {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border: var(--line) solid var(--ink);
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.hero-track__art {
+  z-index: auto;
+}
+
+.hero-track__sticker {
+  position: absolute;
+  top: -14px;
+  right: 14px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--ink);
+  font-size: 25px;
+  line-height: 1;
+  rotate: 12deg;
+}
+
+.hero-track__text {
+  position: static;
+  padding: 0 4px;
+}
+
+.hero-track__title {
+  font-size: 44px;
+  line-height: 0.95;
+  text-transform: uppercase;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.hero-track__artist {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.hero-track__play {
+  position: static;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  margin: 0 4px;
+  padding: 0 18px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--accent);
+}
+
+.skeleton--hero {
+  aspect-ratio: 16 / 13;
+  border-radius: var(--radius);
+}
+
+@media (min-width: 900px) {
+  .hero-track {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    column-gap: 22px;
+    height: auto;
+    padding: 16px;
+  }
+  .hero-track__frame {
+    grid-row: 1 / 3;
+  }
+  .hero-track__text {
+    align-self: end;
+  }
+  .hero-track__title {
+    font-size: 60px;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+  .skeleton--hero {
+    aspect-ratio: 16 / 6;
+  }
+}
+
+/* ---------- Ranking ---------- */
+.track-row__rank {
+  font-size: 30px;
+  color: var(--text);
+}
+
+.track-row--ranked.is-current .track-row__rank,
+.track-row.is-current .track-row__title {
+  color: var(--accent);
+}
+
+/* ---------- Tarjetas ---------- */
+.card .artwork,
+.skeleton--card,
+.liked-card__art,
+.mix-card__art {
+  border-radius: var(--radius);
+}
+
+.track-row__art .artwork,
+.track-row__overlay {
+  border-radius: 4px;
+}
+
+.liked-card__art {
+  border: var(--line) solid var(--text);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.shelf:has(.mix-card) {
+  padding-top: 6px;
+  padding-bottom: 8px;
+}
+
+.mix-card__art {
+  border: var(--line) solid var(--text);
+}
+
+/* Mezclas como pegatinas: una torcida a cada lado. */
+.mix-card:nth-child(odd) .mix-card__art {
+  rotate: -1.5deg;
+}
+
+.mix-card:nth-child(even) .mix-card__art {
+  rotate: 1.5deg;
+}
+
+.mix-card__art::after {
+  opacity: 0.5;
+}
+
+.mix-card__kicker {
+  font-weight: 800;
+  opacity: 1;
+}
+
+.mix-card__name {
+  font-size: 30px;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.mix-card--summary .mix-card__art {
+  background: var(--lila);
+  color: var(--ink);
+}
+
+.genre-tile {
+  border: var(--line) solid var(--text);
+  border-radius: var(--radius);
+  font-size: 28px;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.card--release .artwork {
+  border-radius: var(--radius);
+}
+
+.pl-cover,
+.pl-cover--sm {
+  border-radius: var(--radius);
+}
+
+.my-pl {
+  border-radius: var(--radius);
+}
+
+.icon-btn.like-btn.is-active {
+  color: var(--like);
+}
+
+/* ---------- Botones ---------- */
+.play-btn {
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--text);
+  transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+}
+
+.play-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--text);
+}
+
+.btn {
+  border: var(--line) solid var(--surface-3);
+  border-radius: var(--radius);
+  font-weight: 700;
+}
+
+.btn--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.btn--ghost {
+  border-color: transparent;
+  background: none;
+}
+
+.btn--outline {
+  border-color: var(--text);
+}
+
+.btn--danger {
+  border-color: #c62828;
+}
+
+.btn--spotify {
+  border-color: #1ed760;
+}
+
+.chip {
+  border: var(--line) solid var(--surface-3);
+  background: transparent;
+  font-weight: 700;
+}
+
+.chip.is-active {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--ink);
+}
+
+/* ---------- Búsqueda ---------- */
+.searchbox {
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+
+.searchbox input {
+  color: var(--ink);
+}
+
+.searchbox input::placeholder {
+  color: #6b6570;
+}
+
+.searchbox .icon-btn {
+  color: var(--ink);
+}
+
+.searchbox__go {
+  border-radius: 4px;
+  color: var(--ink);
+}
+
+.recent-search {
+  border: var(--line) solid var(--surface-3);
+}
+
+/* ---------- Cabeceras de playlist, artista y disco ---------- */
+.hero__art {
+  border-radius: var(--radius);
+  box-shadow: 6px 6px 0 var(--accent);
+}
+
+@media (min-width: 700px) {
+  .hero__title {
+    font-size: 56px;
+  }
+}
+
+.liked-tile {
+  border: var(--line) solid var(--surface-3);
+  border-radius: var(--radius);
+}
+
+.liked-tile__icon {
+  border-radius: 4px;
+}
+
+/* ---------- Navegación: la sección activa, en una cápsula naranja ---------- */
+.dock {
+  background: linear-gradient(to bottom, rgba(24, 22, 27, 0) 0, rgba(24, 22, 27, 0.9) 40%, var(--bg) 100%);
+}
+
+.tabbar {
+  gap: 6px;
+  padding: 5px 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.tabbar .nav-link {
+  flex-direction: row;
+  gap: 7px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+
+.tabbar .nav-link.is-active,
+.sidebar__nav .nav-link.is-active {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.sidebar {
+  background: var(--bg);
+  border-right: var(--line) solid var(--surface-2);
+}
+
+.sidebar__nav .nav-link {
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.brand .wordmark {
+  font-size: 32px;
+  text-transform: uppercase;
+}
+
+/* ---------- Mini-reproductor: una tarjeta de papel ---------- */
+.mini {
+  margin: 0 16px 8px 12px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+
+.mini .icon-btn {
+  color: var(--ink);
+}
+
+.mini .icon-btn.like-btn.is-active {
+  color: var(--heart-on-paper);
+}
+
+.mini__artist {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.mini__hide {
+  color: var(--ink-2);
+}
+
+.mini .mini__play {
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.mini__video {
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.mini--video .mini__title {
+  font-size: 26px;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+
+.mini .progress-line {
+  height: 4px;
+  background: rgba(15, 14, 17, 0.16);
+}
+
+.mini .progress-line span {
+  background: var(--accent);
+}
+
+.yt-stage--dock {
+  border-radius: 2px;
+}
+
+@media (min-width: 900px) {
+  .mini {
+    margin: 0 6px 6px 0;
+  }
+  .mini.mini--video {
+    margin: 0 6px 6px auto;
+  }
+  .yt-stage--dock {
+    right: calc(16px + 6px + 460px - 10px - var(--yt-min));
+    bottom: calc(12px + 6px + 10px);
+  }
+}
+
+/* ---------- «Sonando»: un cartel de papel a pantalla completa ---------- */
+.fullplayer {
+  background: var(--paper);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+.fullplayer__bg {
+  display: none;
+}
+
+.fullplayer .icon-btn {
+  color: var(--ink);
+}
+
+.fullplayer .icon-btn.is-active {
+  color: var(--accent-deep);
+}
+
+.fullplayer .icon-btn.like-btn.is-active {
+  color: var(--heart-on-paper);
+}
+
+.fullplayer .seg {
+  padding: 0;
+  overflow: hidden;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+  background: transparent;
+}
+
+.fullplayer .seg button {
+  padding: 8px 16px;
+  border-radius: 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.fullplayer .seg button.is-active {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.full-cover .artwork {
+  border: 3px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 6px 6px 0 var(--accent);
+}
+
+.now-card__video {
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+/* El marco va por fuera del reproductor de YouTube: no tapa ni encoge el vídeo. */
+.yt-stage--full {
+  border-radius: 2px;
+  outline: 3px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--accent);
+}
+
+.now__title {
+  text-transform: uppercase;
+  line-height: 0.92;
+}
+
+.now-card .now__title {
+  font-size: 34px;
+  line-height: 0.92;
+}
+
+.now__artist {
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.fullplayer .attribution,
+.fullplayer .sleep-btn {
+  color: var(--ink-2);
+}
+
+.fullplayer .sleep-btn.is-active {
+  background: var(--accent);
+  color: var(--ink);
+}
+
+.fullplayer .seek__track::before {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--ink) var(--played), rgba(15, 14, 17, 0.32) var(--played), rgba(15, 14, 17, 0.32) var(--buffered), rgba(15, 14, 17, 0.12) var(--buffered));
+}
+
+.fullplayer .seek__input::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border: var(--line) solid var(--ink);
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.fullplayer .seek__input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: var(--line) solid var(--ink);
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.fullplayer .seek__times {
+  color: var(--ink-2);
+  font-weight: 700;
+}
+
+.fullplayer .controls > .icon-btn:nth-child(2),
+.fullplayer .controls > .icon-btn:nth-child(4) {
+  width: 56px;
+  height: 56px;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.play-btn--lg {
+  width: 84px;
+  height: 72px;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.play-btn--lg:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.spinner--dark {
+  border-color: rgba(15, 14, 17, 0.2);
+  border-top-color: var(--ink);
+}
+
+.fullplayer .queue__sub,
+.fullplayer .queue__empty {
+  color: var(--ink-2);
+}
+
+.fullplayer .queue__item.is-current .queue__title {
+  color: var(--accent-deep);
+}
+
+.fullplayer .queue__item .artwork {
+  border-radius: 3px;
+}
+
+.fullplayer .btn {
+  border-color: var(--ink);
+  background: transparent;
+  color: var(--ink);
+}
+
+.fullplayer .btn--ghost {
+  border-color: transparent;
+  color: var(--ink-2);
+}
+
+/* ---------- Hojas, avisos y formularios ---------- */
+.sheet {
+  border-top: var(--line) solid var(--text);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+@media (min-width: 600px) {
+  .sheet {
+    border: var(--line) solid var(--text);
+    border-radius: var(--radius-lg);
+  }
+}
+
+.sheet__item {
+  border-radius: var(--radius);
+}
+
+.toast {
+  border: var(--line) solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+
+.update-banner {
+  border: var(--line) solid var(--text);
+  border-radius: var(--radius);
+}
+
+.new-pl input,
+.text-input,
+.hero__title-input {
+  border: var(--line) solid var(--surface-3);
+  border-radius: var(--radius);
+}
+
+.import-form,
+.import-card,
+.account__sent,
+.summary__hero {
+  border: var(--line) solid var(--surface-2);
+  border-radius: var(--radius);
+}
+
+.skeleton {
+  border-radius: 4px;
+}
+
+kbd {
+  border-radius: 4px;
+}
+
+/* ---------- Tu mes: cifras en carteles de colores ---------- */
+.stat {
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.stat:nth-child(2) {
+  background: var(--lila);
+}
+
+.stat:nth-child(3) {
+  background: var(--accent);
+}
+
+.stat__value {
+  font-size: 54px;
+  color: var(--ink);
+}
+
+.stat__label {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.summary__title {
+  text-transform: uppercase;
+}
+
+.summary__hero .artwork {
+  border-radius: 4px;
+}
+
+/* ---------- «Me gusta»: el corazón rebota y suelta un anillo ---------- */
+.like-btn {
+  position: relative;
+}
+
+.like-btn.pop-a svg {
+  animation: like-pop-a 0.5s cubic-bezier(0.3, 0.7, 0.2, 1.4);
+}
+
+.like-btn.pop-b svg {
+  animation: like-pop-b 0.5s cubic-bezier(0.3, 0.7, 0.2, 1.4);
+}
+
+.like-btn.pop-a::after,
+.like-btn.pop-b::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: var(--line) solid currentColor;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.like-btn.pop-a::after {
+  animation: like-ring-a 0.6s ease-out;
+}
+
+.like-btn.pop-b::after {
+  animation: like-ring-b 0.6s ease-out;
+}
+
+@keyframes like-pop-a {
+  25% {
+    transform: scale(0.78);
+  }
+  55% {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes like-pop-b {
+  25% {
+    transform: scale(0.78);
+  }
+  55% {
+    transform: scale(1.25);
+  }
+}
+
+@keyframes like-ring-a {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes like-ring-b {
+  0% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* La mascota también lo celebra. */
+.mascot span {
+  display: inline-flex;
+}
+
+.mascot__pop {
+  animation: mascot-pop 0.55s cubic-bezier(0.3, 0.7, 0.2, 1.4);
+}
+
+@keyframes mascot-pop {
+  25% {
+    transform: scale(0.82);
+  }
+  55% {
+    transform: scale(1.22);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot__pop,
+  .like-btn.pop-a svg,
+  .like-btn.pop-b svg,
+  .like-btn.pop-a::after,
+  .like-btn.pop-b::after {
+    animation: none !important;
+  }
+}
+
+/* En Ajustes, la fila de países se desliza dentro de la pantalla en vez de ensancharla. */
+.settings__group > .chips {
+  align-self: stretch;
+}
+
+/* Los títulos recortados a 2–3 líneas dejan sitio arriba para las tildes de las mayúsculas (Ó, É…). */
+.hero-track__title,
+.now-card .now__title,
+.mini--video .mini__title,
+.mix-card__name {
+  padding-top: 0.14em;
+  line-height: 1;
+}
+
+.hero-track__play {
+  justify-self: start;
+}
+
+.seg--inline {
+  border-radius: var(--radius);
+}
+
+.seg--inline button {
+  border-radius: 4px;
 }

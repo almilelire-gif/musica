@@ -49,6 +49,30 @@ function TopBar({ region }: { region: string }) {
   );
 }
 
+const greeting = (h: number) => (h >= 6 && h < 13 ? 'Buenos días' : h >= 13 && h < 21 ? 'Buenas tardes' : 'Buenas noches');
+
+/** La mascota te habla: un saludo y, si hay, algo tuyo que mirar. */
+function MascotTip() {
+  const all = useStats();
+  const mk = monthKey();
+  const plays = all[mk]?.plays ?? 0;
+  const hello = greeting(new Date().getHours());
+  return (
+    <div className="mascot-tip">
+      <MascotMark size={44} className="mascot-tip__face" />
+      <p className="mascot-tip__bubble">
+        {plays > 0 ? (
+          <>
+            {hello}. Este mes llevas {plural(plays, 'canción', 'canciones')}. <Link to="/summary">Ver tu mes</Link>
+          </>
+        ) : (
+          <>{hello}. Dale al nº 1 y arrancamos.</>
+        )}
+      </p>
+    </div>
+  );
+}
+
 /**
  * El top del país: el nº 1 en grande y del 2 al 6 con su número.
  * La lista se reproduce en orden desde la canción que toques.
@@ -74,16 +98,19 @@ function ChartTop({ region }: { region: string }) {
       ) : list.length === 0 ? null : (
         <>
           <button className="hero-track" onClick={() => play(0)} aria-label={`Reproducir ${list[0].title} de ${list[0].artist.name}, número 1 en ${label}`}>
-            <Artwork art={list[0].artwork} size="large" eager className="hero-track__art" />
-            <span className="hero-track__rank" aria-hidden="true">
-              1
+            <span className="hero-track__frame">
+              <Artwork art={list[0].artwork} size="large" eager className="hero-track__art" />
+            </span>
+            <span className="hero-track__sticker" aria-hidden="true">
+              Nº1
             </span>
             <span className="hero-track__text">
               <span className="hero-track__title">{list[0].title}</span>
               <span className="hero-track__artist">{list[0].artist.name}</span>
             </span>
-            <span className="play-btn hero-track__play" aria-hidden="true">
-              <IconPlay size={26} />
+            <span className="hero-track__play" aria-hidden="true">
+              <IconPlay size={18} />
+              Dale play
             </span>
           </button>
           <div className="list rank-list">
@@ -189,6 +216,8 @@ export function Home() {
   return (
     <div className="page page--home">
       <TopBar region={region} />
+
+      <MascotTip />
 
       <ChartTop region={region} />
 

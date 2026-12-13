@@ -133,7 +133,7 @@ export const IconMusic = (p: P) => (
 export const IconVerified = (p: P) => (
   <Svg {...p} fill="currentColor" stroke="none">
     <path d="M12 2.5 14.6 4l3-.2.9 2.9 2.4 1.8-1 2.9 1 2.9-2.4 1.8-.9 2.9-3 -.2L12 21.5 9.4 20l-3 .2-.9-2.9-2.4-1.8 1-2.9-1-2.9 2.4-1.8.9-2.9 3 .2z" />
-    <path d="m8.5 12 2.4 2.4 4.6-4.8" stroke="#0b0b0c" strokeWidth={2} fill="none" />
+    <path d="m8.5 12 2.4 2.4 4.6-4.8" stroke="#18161b" strokeWidth={2} fill="none" />
   </Svg>
 );
 export const IconSettings = (p: P) => (

@@ -13,7 +13,8 @@
     "e2e": "VITE_YOUTUBE_API_KEY=test-key VITE_SUPABASE_URL=https://test.supabase.co VITE_SUPABASE_ANON_KEY=test-anon VITE_SPOTIFY_CLIENT_ID=test-spotify vite build --outDir dist-e2e --emptyOutDir && node e2e/app.e2e.cjs"
   },
   "dependencies": {
-    "@fontsource/big-shoulders-display": "^5.3.1",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource/anton": "^5.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

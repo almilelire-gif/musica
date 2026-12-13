@@ -6,8 +6,9 @@ import { consumeAuthRedirect, getSession } from './account/supabase';
 import { startSync } from './account/sync';
 import { player } from './player/usePlayer';
 import { consumeSpotifyRedirect } from './import/spotify';
-import '@fontsource/big-shoulders-display/latin-700';
-import '@fontsource/big-shoulders-display/latin-800';
+// Letra de cartel para los titulares y una grotesca con carácter para el resto.
+import '@fontsource/anton/latin-400.css';
+import '@fontsource-variable/bricolage-grotesque';
 import './styles.css';
 
 // Vuelta del enlace del correo (#access_token=…): se lee antes de arrancar el router.

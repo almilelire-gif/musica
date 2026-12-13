@@ -1,5 +1,6 @@
 import { player, useCurrentTrack, usePlayer } from '../player/usePlayer';
 import { useIsLiked } from '../library/store';
+import { usePop } from './usePop';
 import { likeLabel, toggleLike } from '../library/like';
 import { Artwork } from './Artwork';
 import { IconChevronDown, IconHeart, IconNext, IconPause, IconPlay } from './Icons';
@@ -16,12 +17,13 @@ export function MiniPlayer() {
   const { status } = usePlayer();
   const { dockCollapsed } = useUi();
   const liked = useIsLiked(track?.id);
+  const pop = usePop(liked, track?.id);
   if (!track) return null;
   const playing = status === 'playing' || status === 'loading';
   const withVideo = !dockCollapsed;
 
   const like = (
-    <button className={`icon-btn like-btn ${liked ? 'is-active' : ''}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
+    <button className={`icon-btn like-btn ${liked ? 'is-active' : ''} ${pop}`} onClick={() => toggleLike(track)} aria-label={likeLabel(liked)} aria-pressed={liked}>
       <IconHeart size={22} filled={liked} />
     </button>
   );
